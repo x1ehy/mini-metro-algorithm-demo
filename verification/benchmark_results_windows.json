@@ -1,0 +1,234 @@
+{
+  "exp1_complexity": [
+    [
+      16,
+      38,
+      0.42,
+      0.8
+    ],
+    [
+      28,
+      59,
+      1.03,
+      1.7
+    ],
+    [
+      42,
+      90,
+      2.51,
+      6.63
+    ],
+    [
+      56,
+      112,
+      3.21,
+      10.03
+    ]
+  ],
+  "exp2_bnb": [
+    {
+      "n": 6,
+      "bnb_obj": 35.51,
+      "bnb_nodes": 10522,
+      "bnb_pruned": 16455,
+      "bnb_time_ms": 704.0,
+      "bnb_timeout": false,
+      "mst_obj": 108.3,
+      "aco_obj": 35.51,
+      "memetic_obj": 42.13
+    },
+    {
+      "n": 7,
+      "bnb_obj": 41.97,
+      "bnb_nodes": 27390,
+      "bnb_pruned": 49938,
+      "bnb_time_ms": 2500.1,
+      "bnb_timeout": true,
+      "mst_obj": 61.14,
+      "aco_obj": 43.3,
+      "memetic_obj": 39.85
+    },
+    {
+      "n": 8,
+      "bnb_obj": 41.56,
+      "bnb_nodes": 27428,
+      "bnb_pruned": 56907,
+      "bnb_time_ms": 2500.2,
+      "bnb_timeout": true,
+      "mst_obj": 58.33,
+      "aco_obj": 42.44,
+      "memetic_obj": 41.29
+    },
+    {
+      "n": 9,
+      "bnb_obj": 42.37,
+      "bnb_nodes": 20914,
+      "bnb_pruned": 37306,
+      "bnb_time_ms": 2500.1,
+      "bnb_timeout": true,
+      "mst_obj": 110.82,
+      "aco_obj": 42.81,
+      "memetic_obj": 42.63
+    }
+  ],
+  "exp3_cities": {
+    "hangzhou": [
+      {
+        "alg": "Kruskal MST (Lec.8)",
+        "obj": 53.97,
+        "commute_min": 45.52,
+        "served_pct": 64.1,
+        "cost": 302.5,
+        "tunnels": 1,
+        "loops": 0,
+        "overloaded_hubs": 1,
+        "hub_fail_pct": 39.0,
+        "time_sec": 0.0
+      },
+      {
+        "alg": "Greedy Demand (Lec.8)",
+        "obj": 60.22,
+        "commute_min": 59.66,
+        "served_pct": 37.8,
+        "cost": 355.3,
+        "tunnels": 0,
+        "loops": 0,
+        "overloaded_hubs": 0,
+        "hub_fail_pct": 9.9,
+        "time_sec": 0.0
+      },
+      {
+        "alg": "Congestion ACO (Lec.13)",
+        "obj": 44.44,
+        "commute_min": 42.71,
+        "served_pct": 78.6,
+        "cost": 477.8,
+        "tunnels": 2,
+        "loops": 0,
+        "overloaded_hubs": 0,
+        "hub_fail_pct": 24.0,
+        "time_sec": 1.23
+      },
+      {
+        "alg": "Pure GA (Lec.12)",
+        "obj": 39.89,
+        "commute_min": 37.58,
+        "served_pct": 79.2,
+        "cost": 469.9,
+        "tunnels": 2,
+        "loops": 0,
+        "overloaded_hubs": 0,
+        "hub_fail_pct": 15.2,
+        "time_sec": 1.35
+      },
+      {
+        "alg": "IM-SA-MA (Ours)",
+        "obj": 38.78,
+        "commute_min": 36.5,
+        "served_pct": 85.0,
+        "cost": 479.4,
+        "tunnels": 2,
+        "loops": 0,
+        "overloaded_hubs": 1,
+        "hub_fail_pct": 24.9,
+        "time_sec": 6.95
+      }
+    ],
+    "twin_river": [
+      {
+        "alg": "Kruskal MST (Lec.8)",
+        "obj": 75.89,
+        "commute_min": 45.79,
+        "served_pct": 82.2,
+        "cost": 383.1,
+        "tunnels": 1,
+        "loops": 0,
+        "overloaded_hubs": 1,
+        "hub_fail_pct": 32.7,
+        "time_sec": 0.0
+      },
+      {
+        "alg": "Greedy Demand (Lec.8)",
+        "obj": 63.13,
+        "commute_min": 63.13,
+        "served_pct": 45.4,
+        "cost": 426.7,
+        "tunnels": 0,
+        "loops": 0,
+        "overloaded_hubs": 0,
+        "hub_fail_pct": 13.1,
+        "time_sec": 0.0
+      },
+      {
+        "alg": "Congestion ACO (Lec.13)",
+        "obj": 53.46,
+        "commute_min": 51.12,
+        "served_pct": 59.7,
+        "cost": 425.4,
+        "tunnels": 1,
+        "loops": 0,
+        "overloaded_hubs": 0,
+        "hub_fail_pct": 35.9,
+        "time_sec": 0.71
+      },
+      {
+        "alg": "Pure GA (Lec.12)",
+        "obj": 54.88,
+        "commute_min": 51.82,
+        "served_pct": 61.2,
+        "cost": 424.2,
+        "tunnels": 1,
+        "loops": 0,
+        "overloaded_hubs": 1,
+        "hub_fail_pct": 29.7,
+        "time_sec": 0.77
+      },
+      {
+        "alg": "IM-SA-MA (Ours)",
+        "obj": 49.71,
+        "commute_min": 45.5,
+        "served_pct": 74.2,
+        "cost": 427.8,
+        "tunnels": 1,
+        "loops": 0,
+        "overloaded_hubs": 2,
+        "hub_fail_pct": 43.7,
+        "time_sec": 4.68
+      }
+    ]
+  },
+  "exp4_ablation": [
+    {
+      "variant": "1. Pure GA",
+      "obj": 39.93,
+      "commute_min": 37.42,
+      "served_pct": 79.2,
+      "loops": 0,
+      "final_diversity": 0.186
+    },
+    {
+      "variant": "2. GA + SA Local",
+      "obj": 37.85,
+      "commute_min": 35.75,
+      "served_pct": 82.9,
+      "loops": 0,
+      "final_diversity": 0.344
+    },
+    {
+      "variant": "3. GA + SA + LoopOp",
+      "obj": 38.89,
+      "commute_min": 35.81,
+      "served_pct": 84.5,
+      "loops": 1,
+      "final_diversity": 0.457
+    },
+    {
+      "variant": "4. Full IM-SA-MA (+Immune)",
+      "obj": 40.6,
+      "commute_min": 39.32,
+      "served_pct": 74.4,
+      "loops": 1,
+      "final_diversity": 0.295
+    }
+  ]
+}

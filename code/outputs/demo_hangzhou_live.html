@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<title>Mini Metro 智能线网生长引擎 — 交互演示</title>
+<style>
+  body { margin:0; font-family: -apple-system, "PingFang SC", sans-serif; background:#EAE5DB; color:#1D1D1F; display:flex; flex-direction:column; align-items:center; padding:18px; }
+  h2 { margin:0 0 8px 0; font-weight:800; letter-spacing:0.5px; }
+  .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px; background:#F7F5F0; padding:10px 16px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+  button { border:none; background:#1D70B8; color:white; padding:7px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; }
+  button.secondary { background:#4A5568; }
+  button.active { background:#E63946; }
+  .kpi { display:flex; gap:16px; font-family:Menlo, monospace; font-size:13px; font-weight:700; margin-bottom:10px; background:#F7F5F0; padding:9px 18px; border-radius:10px; }
+  canvas { background:#F7F5F0; border-radius:16px; box-shadow:0 6px 24px rgba(0,0,0,0.10); }
+</style>
+</head>
+<body>
+  <h2>Mini Metro 城市地铁线网智能生长引擎 (Live Demo)</h2>
+  <div class="controls" id="btnBar"></div>
+  <div class="kpi" id="kpiBar"></div>
+  <canvas id="metroCanvas" width="960" height="620"></canvas>
+<script>
+const DATA = {"cityName": "Hangzhou-Lite (钱塘江 28 站)", "budgetMax": 480.0, "maxTunnels": 5, "river": [[0.0, 26.0], [16.0, 28.0], [32.0, 33.0], [48.0, 38.0], [64.0, 44.0], [80.0, 52.0], [100.0, 62.0]], "stations": [{"id": 0, "name": "紫金港", "x": 18.0, "y": 82.0, "stype": "square"}, {"id": 1, "name": "三墩", "x": 10.0, "y": 88.0, "stype": "circle"}, {"id": 2, "name": "未来科技城", "x": 8.0, "y": 66.0, "stype": "square"}, {"id": 3, "name": "西溪", "x": 22.0, "y": 68.0, "stype": "circle"}, {"id": 4, "name": "古荡", "x": 30.0, "y": 72.0, "stype": "circle"}, {"id": 5, "name": "良渚", "x": 28.0, "y": 92.0, "stype": "circle"}, {"id": 6, "name": "武林广场", "x": 44.0, "y": 68.0, "stype": "star"}, {"id": 7, "name": "黄龙", "x": 36.0, "y": 60.0, "stype": "triangle"}, {"id": 8, "name": "西湖文化", "x": 48.0, "y": 77.0, "stype": "triangle"}, {"id": 9, "name": "拱宸桥", "x": 44.0, "y": 88.0, "stype": "circle"}, {"id": 10, "name": "凤起路", "x": 45.0, "y": 58.0, "stype": "triangle"}, {"id": 11, "name": "龙翔桥", "x": 40.0, "y": 50.0, "stype": "star"}, {"id": 12, "name": "城站", "x": 50.0, "y": 48.0, "stype": "star"}, {"id": 13, "name": "杭州东站", "x": 64.0, "y": 74.0, "stype": "star"}, {"id": 14, "name": "丁桥", "x": 62.0, "y": 90.0, "stype": "circle"}, {"id": 15, "name": "钱江新城", "x": 60.0, "y": 55.0, "stype": "triangle"}, {"id": 16, "name": "九堡", "x": 76.0, "y": 76.0, "stype": "circle"}, {"id": 17, "name": "下沙高教", "x": 90.0, "y": 74.0, "stype": "square"}, {"id": 18, "name": "下沙金沙", "x": 82.0, "y": 63.0, "stype": "circle"}, {"id": 19, "name": "之江", "x": 22.0, "y": 42.0, "stype": "circle"}, {"id": 20, "name": "滨江高新", "x": 44.0, "y": 26.0, "stype": "square"}, {"id": 21, "name": "江南大道", "x": 54.0, "y": 30.0, "stype": "triangle"}, {"id": 22, "name": "奥体中心", "x": 66.0, "y": 36.0, "stype": "star"}, {"id": 23, "name": "钱江世纪城", "x": 75.0, "y": 41.0, "stype": "triangle"}, {"id": 24, "name": "浦沿", "x": 35.0, "y": 15.0, "stype": "circle"}, {"id": 25, "name": "湘湖", "x": 56.0, "y": 14.0, "stype": "circle"}, {"id": 26, "name": "萧山市心", "x": 74.0, "y": 22.0, "stype": "triangle"}, {"id": 27, "name": "萧山科技", "x": 90.0, "y": 36.0, "stype": "square"}], "colors": ["#E63946", "#1D70B8", "#2A9D8F", "#F4A261", "#7B2CBF"], "snapshots": [{"label": "Baseline: MST", "lines": [{"id": 0, "stations": [27, 23, 22, 21, 12, 11, 10, 6, 8, 13, 16, 17, 18], "isLoop": false}, {"id": 1, "stations": [5, 0, 3, 4, 7, 10, 11], "isLoop": false}, {"id": 2, "stations": [24, 20, 21, 25], "isLoop": false}, {"id": 3, "stations": [5, 0, 1], "isLoop": false}], "metrics": {"objective": 53.98, "commute": 45.52, "served": 64.1, "cost": 302.5, "tunnels": 1, "overloaded": 1, "loops": 0}, "transfers": {"0": 327.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0, "8": 0.0, "9": 0.0, "10": 1432.2, "11": 258.2, "12": 0.0, "13": 0.0, "14": 0.0, "15": 0.0, "16": 0.0, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 1081.2, "22": 0.0, "23": 0.0, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [1, 3], "1": [3], "2": [], "3": [1], "4": [1], "5": [1, 3], "6": [0], "7": [1], "8": [0], "9": [], "10": [0, 1], "11": [0, 1], "12": [0], "13": [0], "14": [], "15": [], "16": [0], "17": [0], "18": [0], "19": [], "20": [2], "21": [0, 2], "22": [0], "23": [0], "24": [2], "25": [2], "26": [], "27": [0]}}, {"label": "Baseline: Greedy", "lines": [{"id": 0, "stations": [16, 13, 14, 9, 8, 6, 10, 11, 12, 15], "isLoop": false}, {"id": 1, "stations": [17, 16, 13, 14, 9, 8, 6, 10, 11, 12], "isLoop": false}, {"id": 2, "stations": [9, 8, 6, 15, 12, 11, 7, 4, 3, 2], "isLoop": false}, {"id": 3, "stations": [16, 13, 14, 9, 8, 6, 10, 11, 12, 15], "isLoop": false}], "metrics": {"objective": 60.22, "commute": 59.66, "served": 37.8, "cost": 355.3, "tunnels": 0, "overloaded": 0, "loops": 0}, "transfers": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 36.9, "7": 0.0, "8": 0.0, "9": 123.1, "10": 0.0, "11": 889.6, "12": 0.0, "13": 0.0, "14": 0.0, "15": 0.0, "16": 0.0, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 0.0, "22": 0.0, "23": 0.0, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [], "1": [], "2": [2], "3": [2], "4": [2], "5": [], "6": [0, 1, 2, 3], "7": [2], "8": [0, 1, 2, 3], "9": [0, 1, 2, 3], "10": [0, 1, 3], "11": [0, 1, 2, 3], "12": [0, 1, 2, 3], "13": [0, 1, 3], "14": [0, 1, 3], "15": [0, 2, 3], "16": [0, 1, 3], "17": [1], "18": [], "19": [], "20": [], "21": [], "22": [], "23": [], "24": [], "25": [], "26": [], "27": []}}, {"label": "Bio-ACO", "lines": [{"id": 0, "stations": [5, 9, 8, 13, 16, 17, 18, 23, 22], "isLoop": false}, {"id": 1, "stations": [9, 8, 6, 10, 11, 12, 15, 13, 16], "isLoop": false}, {"id": 2, "stations": [23, 22, 21, 20, 24, 19, 11, 10, 7], "isLoop": false}, {"id": 3, "stations": [13, 15, 12, 11, 7, 4, 3, 2, 1], "isLoop": false}], "metrics": {"objective": 43.76, "commute": 43.06, "served": 72.3, "cost": 474.8, "tunnels": 2, "overloaded": 0, "loops": 0}, "transfers": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 536.3, "8": 367.8, "9": 187.1, "10": 613.8, "11": 909.7, "12": 0.0, "13": 508.5, "14": 0.0, "15": 0.0, "16": 22.4, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 0.0, "22": 84.4, "23": 175.7, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [], "1": [3], "2": [3], "3": [3], "4": [3], "5": [0], "6": [1], "7": [2, 3], "8": [0, 1], "9": [0, 1], "10": [1, 2], "11": [1, 2, 3], "12": [1, 3], "13": [0, 1, 3], "14": [], "15": [1, 3], "16": [0, 1], "17": [0], "18": [0], "19": [2], "20": [2], "21": [2], "22": [0, 2], "23": [0, 2], "24": [2], "25": [], "26": [], "27": []}}, {"label": "IM-SA-MA Gen 0", "lines": [{"id": 0, "stations": [5, 9, 8, 13, 16, 17, 18, 23, 22], "isLoop": false}, {"id": 1, "stations": [9, 8, 6, 10, 11, 12, 15, 13, 16], "isLoop": false}, {"id": 2, "stations": [23, 22, 21, 20, 24, 19, 11, 10, 7], "isLoop": false}, {"id": 3, "stations": [13, 15, 12, 11, 7, 4, 3, 2, 1], "isLoop": false}], "metrics": {"objective": 43.76, "commute": 43.06, "served": 72.3, "cost": 474.8, "tunnels": 2, "overloaded": 0, "loops": 0}, "transfers": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 536.3, "8": 367.8, "9": 187.1, "10": 613.8, "11": 909.7, "12": 0.0, "13": 508.5, "14": 0.0, "15": 0.0, "16": 22.4, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 0.0, "22": 84.4, "23": 175.7, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [], "1": [3], "2": [3], "3": [3], "4": [3], "5": [0], "6": [1], "7": [2, 3], "8": [0, 1], "9": [0, 1], "10": [1, 2], "11": [1, 2, 3], "12": [1, 3], "13": [0, 1, 3], "14": [], "15": [1, 3], "16": [0, 1], "17": [0], "18": [0], "19": [2], "20": [2], "21": [2], "22": [0, 2], "23": [0, 2], "24": [2], "25": [], "26": [], "27": []}}, {"label": "IM-SA-MA Gen 3", "lines": [{"id": 0, "stations": [0, 5, 9, 8, 13, 16, 17, 18, 23, 22], "isLoop": false}, {"id": 1, "stations": [9, 8, 6, 7, 10, 11, 12, 15, 13, 16], "isLoop": false}, {"id": 2, "stations": [23, 22, 21, 20, 24, 19, 11, 10, 7], "isLoop": false}, {"id": 3, "stations": [15, 12, 11, 7, 4, 3, 2, 1], "isLoop": false}], "metrics": {"objective": 43.61, "commute": 41.05, "served": 76.4, "cost": 483.5, "tunnels": 2, "overloaded": 0, "loops": 0}, "transfers": {"0": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 869.5, "8": 699.5, "9": 261.0, "10": 0.0, "11": 902.5, "12": 0.0, "13": 221.0, "14": 0.0, "15": 0.0, "16": 182.9, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 0.0, "22": 95.2, "23": 214.8, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [0], "1": [3], "2": [3], "3": [3], "4": [3], "5": [0], "6": [1], "7": [1, 2, 3], "8": [0, 1], "9": [0, 1], "10": [1, 2], "11": [1, 2, 3], "12": [1, 3], "13": [0, 1], "14": [], "15": [1, 3], "16": [0, 1], "17": [0], "18": [0], "19": [2], "20": [2], "21": [2], "22": [0, 2], "23": [0, 2], "24": [2], "25": [], "26": [], "27": []}}, {"label": "IM-SA-MA Gen 11", "lines": [{"id": 0, "stations": [1, 0, 5, 8, 13, 16, 17, 18, 23, 22, 21], "isLoop": false}, {"id": 1, "stations": [9, 8, 6, 10, 11, 12, 15, 13, 16], "isLoop": false}, {"id": 2, "stations": [26, 22, 21, 20, 24, 19, 11], "isLoop": false}, {"id": 3, "stations": [15, 12, 11, 7, 4, 3, 0, 1], "isLoop": false}], "metrics": {"objective": 41.46, "commute": 40.26, "served": 78.1, "cost": 474.8, "tunnels": 2, "overloaded": 1, "loops": 0}, "transfers": {"0": 177.9, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0, "8": 808.2, "9": 0.0, "10": 0.0, "11": 1875.3, "12": 0.0, "13": 151.3, "14": 0.0, "15": 90.7, "16": 243.9, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 148.9, "22": 315.9, "23": 0.0, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [0, 3], "1": [0, 3], "2": [], "3": [3], "4": [3], "5": [0], "6": [1], "7": [3], "8": [0, 1], "9": [1], "10": [1], "11": [1, 2, 3], "12": [1, 3], "13": [0, 1], "14": [], "15": [1, 3], "16": [0, 1], "17": [0], "18": [0], "19": [2], "20": [2], "21": [0, 2], "22": [0, 2], "23": [0], "24": [2], "25": [], "26": [2], "27": []}}, {"label": "IM-SA-MA Gen 23", "lines": [{"id": 0, "stations": [1, 0, 5, 8, 13, 16, 17, 18, 23, 22, 21], "isLoop": false}, {"id": 1, "stations": [9, 8, 6, 10, 11, 12, 15, 13, 16], "isLoop": false}, {"id": 2, "stations": [26, 22, 21, 20, 24, 19, 11], "isLoop": false}, {"id": 3, "stations": [15, 12, 11, 7, 4, 3, 0, 1], "isLoop": false}], "metrics": {"objective": 41.46, "commute": 40.26, "served": 78.1, "cost": 474.8, "tunnels": 2, "overloaded": 1, "loops": 0}, "transfers": {"0": 177.9, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0, "8": 808.2, "9": 0.0, "10": 0.0, "11": 1875.3, "12": 0.0, "13": 151.3, "14": 0.0, "15": 90.7, "16": 243.9, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 148.9, "22": 315.9, "23": 0.0, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [0, 3], "1": [0, 3], "2": [], "3": [3], "4": [3], "5": [0], "6": [1], "7": [3], "8": [0, 1], "9": [1], "10": [1], "11": [1, 2, 3], "12": [1, 3], "13": [0, 1], "14": [], "15": [1, 3], "16": [0, 1], "17": [0], "18": [0], "19": [2], "20": [2], "21": [0, 2], "22": [0, 2], "23": [0], "24": [2], "25": [], "26": [2], "27": []}}, {"label": "IM-SA-MA Gen 35", "lines": [{"id": 0, "stations": [1, 0, 5, 8, 13, 16, 17, 18, 23, 22, 21], "isLoop": false}, {"id": 1, "stations": [9, 8, 6, 10, 12, 15, 16], "isLoop": false}, {"id": 2, "stations": [26, 22, 21, 20, 24, 19, 11, 10], "isLoop": false}, {"id": 3, "stations": [15, 12, 11, 7, 4, 3, 0, 1], "isLoop": false}], "metrics": {"objective": 40.88, "commute": 40.41, "served": 78.5, "cost": 478.4, "tunnels": 2, "overloaded": 0, "loops": 0}, "transfers": {"0": 285.4, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0, "8": 866.2, "9": 0.0, "10": 766.5, "11": 1307.2, "12": 54.2, "13": 0.0, "14": 0.0, "15": 137.9, "16": 506.7, "17": 0.0, "18": 0.0, "19": 0.0, "20": 0.0, "21": 148.9, "22": 315.9, "23": 0.0, "24": 0.0, "25": 0.0, "26": 0.0, "27": 0.0}, "stationLines": {"0": [0, 3], "1": [0, 3], "2": [], "3": [3], "4": [3], "5": [0], "6": [1], "7": [3], "8": [0, 1], "9": [1], "10": [1, 2], "11": [2, 3], "12": [1, 3], "13": [0], "14": [], "15": [1, 3], "16": [0, 1], "17": [0], "18": [0], "19": [2], "20": [2], "21": [0, 2], "22": [0, 2], "23": [0], "24": [2], "25": [], "26": [2], "27": []}}]};
+const canvas = document.getElementById('metroCanvas');
+const ctx = canvas.getContext('2d');
+let curIdx = DATA.snapshots.length - 1;
+let autoPlaying = false;
+let autoTimer = null;
+let trainPhase = 0;
+
+function mapXY(x, y) {
+  const pad = 56;
+  return [
+    pad + (x / 100) * (canvas.width - 2 * pad),
+    canvas.height - pad - (y / 100) * (canvas.height - 2 * pad)
+  ];
+}
+
+function buildButtons() {
+  const bar = document.getElementById('btnBar');
+  bar.innerHTML = '';
+  DATA.snapshots.forEach((snap, idx) => {
+    const b = document.createElement('button');
+    b.textContent = snap.label;
+    b.className = idx === curIdx ? 'active' : 'secondary';
+    b.onclick = () => { curIdx = idx; stopAuto(); buildButtons(); };
+    bar.appendChild(b);
+  });
+  const playBtn = document.createElement('button');
+  playBtn.textContent = autoPlaying ? '⏸ 暂停进化回放' : '▶ 自动播放进化史';
+  playBtn.onclick = () => {
+    if (autoPlaying) stopAuto();
+    else {
+      autoPlaying = true;
+      curIdx = 0;
+      buildButtons();
+      autoTimer = setInterval(() => {
+        curIdx = (curIdx + 1) % DATA.snapshots.length;
+        buildButtons();
+      }, 1800);
+    }
+  };
+  bar.appendChild(playBtn);
+}
+
+function stopAuto() {
+  autoPlaying = false;
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+}
+
+function drawStation(st, isTransfer, ovRatio) {
+  const [sx, sy] = mapXY(st.x, st.y);
+  if (ovRatio > 0.9) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 17 + Math.min(ovRatio - 0.9, 1.4) * 9, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(230, 57, 70, 0.22)';
+    ctx.fill();
+  }
+  if (isTransfer) {
+    ctx.beginPath();
+    ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+    ctx.fillStyle = '#F7F5F0';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#222';
+    ctx.stroke();
+  }
+  ctx.lineWidth = 2.6;
+  ctx.strokeStyle = '#1D1D1F';
+  ctx.fillStyle = st.stype === 'star' ? '#FFF8E1' : '#FFFFFF';
+  ctx.beginPath();
+  if (st.stype === 'circle') {
+    ctx.arc(sx, sy, 7.2, 0, Math.PI * 2);
+  } else if (st.stype === 'square') {
+    ctx.rect(sx - 6.8, sy - 6.8, 13.6, 13.6);
+  } else if (st.stype === 'triangle') {
+    ctx.moveTo(sx, sy - 8.8);
+    ctx.lineTo(sx - 7.8, sy + 6.2);
+    ctx.lineTo(sx + 7.8, sy + 6.2);
+    ctx.closePath();
+  } else {
+    for (let k = 0; k < 10; k++) {
+      const ang = -Math.PI / 2 + k * Math.PI / 5;
+      const r = k % 2 === 0 ? 10 : 4.6;
+      const px = sx + r * Math.cos(ang), py = sy + r * Math.sin(ang);
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = '600 11.5px -apple-system, "PingFang SC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#F7F5F0';
+  ctx.strokeText(st.name, sx, sy + 21);
+  ctx.fillStyle = '#2B2D42';
+  ctx.fillText(st.name, sx, sy + 21);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const snap = DATA.snapshots[curIdx];
+  const m = snap.metrics;
+  document.getElementById('kpiBar').textContent =
+    `[${snap.label}]  平均通勤: ${m.commute} min  |  覆盖率: ${m.served}%  |  造价: ${m.cost}/${DATA.budgetMax}  |  过江隧道: ${m.tunnels}/${DATA.maxTunnels}  |  环线数: ${m.loops}  |  爆仓换乘站: ${m.overloaded}`;
+
+  // River
+  const rpts = DATA.river.map(p => mapXY(p[0], p[1]));
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  [ [32, '#B7E1F4'], [18, '#D7EFFA'] ].forEach(([w, c]) => {
+    ctx.beginPath();
+    ctx.moveTo(rpts[0][0], rpts[0][1]);
+    for (let i = 1; i < rpts.length; i++) ctx.lineTo(rpts[i][0], rpts[i][1]);
+    ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke();
+  });
+
+  // Shared edge counts for parallel offset
+  const edgeOwners = {};
+  snap.lines.forEach(ln => {
+    const st = ln.stations;
+    const n = st.length;
+    for (let i = 0; i < (ln.isLoop ? n : n - 1); i++) {
+      const u = st[i], v = st[(i + 1) % n];
+      const key = u < v ? `${u}-${v}` : `${v}-${u}`;
+      if (!edgeOwners[key]) edgeOwners[key] = [];
+      edgeOwners[key].push(ln.id);
+    }
+  });
+
+  // Draw lines + animated trains!
+  snap.lines.forEach(ln => {
+    const color = DATA.colors[ln.id % DATA.colors.length];
+    const st = ln.stations;
+    const n = st.length;
+    if (n < 2) return;
+    const segs = [];
+    for (let i = 0; i < (ln.isLoop ? n : n - 1); i++) {
+      const u = st[i], v = st[(i + 1) % n];
+      const key = u < v ? `${u}-${v}` : `${v}-${u}`;
+      const owners = edgeOwners[key];
+      const off = (owners.indexOf(ln.id) - (owners.length - 1) * 0.5) * 5.8;
+      const [x1, y1] = mapXY(DATA.stations[u].x, DATA.stations[u].y);
+      const [x2, y2] = mapXY(DATA.stations[v].x, DATA.stations[v].y);
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+      const nx = -dy / L, ny = dx / L;
+      const ax = x1 + nx * off, ay = y1 + ny * off, bx = x2 + nx * off, by = y2 + ny * off;
+      segs.push([ax, ay, bx, by, L]);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+      ctx.lineWidth = 6.2; ctx.strokeStyle = color; ctx.stroke();
+    }
+
+    // Animate 2 trains per line
+    const totalLen = segs.reduce((s, g) => s + g[4], 0) || 1;
+    for (let tr = 0; tr < 2; tr++) {
+      let p = ((trainPhase * 0.9 + tr * 0.5 + ln.id * 0.17) % 1.0);
+      if (!ln.isLoop) p = p < 0.5 ? p * 2 : (1 - p) * 2;
+      let dist = p * totalLen;
+      for (const [ax, ay, bx, by, L] of segs) {
+        if (dist <= L) {
+          const t = dist / L;
+          const tx = ax + (bx - ax) * t, ty = ay + (by - ay) * t;
+          const ang = Math.atan2(by - ay, bx - ax);
+          ctx.save();
+          ctx.translate(tx, ty); ctx.rotate(ang);
+          ctx.fillStyle = color; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-9, -5.5, 18, 11, 3); ctx.fill(); ctx.stroke();
+          ctx.restore();
+          break;
+        }
+        dist -= L;
+      }
+    }
+  });
+
+  // Draw stations
+  DATA.stations.forEach(st => {
+    const isT = (snap.stationLines[String(st.id)] || []).length >= 2;
+    const ov = (snap.transfers[String(st.id)] || 0) / 1400.0;
+    drawStation(st, isT, ov);
+  });
+
+  trainPhase += 0.0022;
+  requestAnimationFrame(draw);
+}
+
+buildButtons();
+draw();
+</script>
+</body>
+</html>

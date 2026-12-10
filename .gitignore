@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.mineru-service.lock
+/blobs/
+/.taste-skill/
+/scratch/

@@ -1,55 +1,24 @@
 # Mini Metro 线网实验室
 
-双城地铁线网优化课程项目。Python 负责构造线网、计算换乘及客流、运行五种方法并导出数据。浏览器负责地图、回放和对照实验。
+基于 Python 的地铁线网优化课程项目，支持双城算法对照和离线回放。
 
-## 打开与运行
+## 运行
 
-- **课堂离线版**：[pre/index.html](pre/index.html)。直接用现代浏览器打开。所有代码和数据已内嵌。
-- **正式结果**：[实验表与图表](report/实验与展示结果.md)、[实验 JSON](code/outputs/benchmark_results.json)、[离线页数据](code/outputs/study_results.json)。
-- **自定义求解**：在项目根目录执行下方命令，再打开终端打印的地址。服务仅监听本机。输入预算、随机种子及两个机制开关后，Python 会重新计算五种方案。
+下载或克隆仓库后，在浏览器中打开 [pre/index.html](pre/index.html) 即可离线演示。
 
-```powershell
-python -B -X utf8 code/lab.py serve
-```
-
-## 操作顺序
-
-1. 在线网回放中选择杭州，从 MST 切到 ACO 或 IM-SA-MA。可叠加 MST、点击站点或暂停关键代次。
-2. 在对照实验选择「改变建设预算」「切换 ACO 反反馈」或「切换免疫抑制」。同一实验的其他运行条件保持一致。可导出当前对照 JSON。
-3. 双核城用来观察综合目标、需求覆盖率和共用参考站关闭后的指标取舍。「算法说明」可切换三站同线、换乘和断连。
-4. 正式演示使用预生成的 55 代结果。自定义求解使用 35 代的快速配置，页面显示实际种子、代数和预算。
-
-## 从源码复现
-
-需要 Python 3.10 或更新版本。核心算法只使用标准库。
+自定义求解需要 Python 3.10+。在仓库根目录运行以下命令，再打开终端显示的地址。
 
 ```powershell
-python -B -X utf8 -m unittest discover -s tests -v
-python -B -X utf8 code/lab.py generate
-python -B -X utf8 code/lab.py build
-python -B -X utf8 code/experiments/run_benchmarks.py
-python -B -X utf8 code/experiments/check_release.py
+python -X utf8 code/lab.py serve
 ```
 
-- `generate` 运行两城的紧、标准、宽预算及两种机制对照，更新 `study_results.json`。
-- `build` 把 `code/web/` 的页面、样式、脚本与数据打包为 `pre/index.html`。
-- 基准脚本验证最短路和微型分支限界，复用离线页的标准预算样例并补齐五种子双城对照，同时生成 SVG、实验 JSON 和报告表。快速核对可用 `--seeds 42`，正式表默认用 `42 7 19 73 101`。
-- 发布核验脚本会从快照重算线网指标，并核对内嵌数据、正式报告对应的实验 JSON 和备用 SVG。
-- 原始归档的 [项目报告](report/Mini_Metro_项目报告.pdf)用于回看设计背景，正式数值及措辞见 [最新实验报告](report/实验与展示结果.md)。
+## 复现实验
 
-## PC 验收与模型验证
+```powershell
+python -X utf8 code/lab.py generate
+python -X utf8 code/lab.py build
+python -X utf8 code/experiments/run_benchmarks.py
+python -X utf8 code/experiments/check_release.py
+```
 
-| 要验证什么 | 怎样完成 | 通过标准 |
-| --- | --- | --- |
-| 源码与模型计算 | 跑单元测试和基准实验一、二 | 同线、换乘、断连与手算一致。Dijkstra/Floyd 的可达性相同。四站开链模型中，完整分支限界和独立穷举得到同一目标值。 |
-| 比较实验 | 在两个模拟城市核对五种子结果、预算切换和单因素开关 | 展示方案满足预算和隧道约束。固定种子的指标可重跑。报告和页面的标准样例可回溯到同一行数据。报告结论说明种子、对照条件和波动。 |
-| 现场操作 | 用答辩电脑在浏览器 100% 缩放下断网打开离线页。以 1280×720 及 1920×1080 检查。随后用本机服务做一次自定义求解 | 同屏可以看见地图、图例、评价指标及回放操作。双城切换、暂停、对照、成环样例、JSON 导出可用。备用 SVG 可直接打开。 |
-
-现有项目将杭州和双核跨江城作为明确可复现的模拟数据。真实城市验证可以作为后续扩展。若要验证真实通勤和拥堵，需要同一时段的 OD 客流，以及站点、线路、换乘时间、区段运能、造价和跨江约束。取得的资料只有地图时，可以检验地理建模、站点拓扑和跨江判定，并把由假设参数生成的交通结果标作情景模拟。
-
-## 源码导读与交接
-
-- `code/core/`：城市建模、分层换乘评价、基线和统一实验导出。
-- `code/solvers/`：分支限界、拥堵反反馈 ACO、免疫混合 Memetic。
-- `code/web/`：离线回放、实验对照和本机求解界面。
-- [代码工作手册](代码工作手册.md)记录基线与整理目标。[ChatGPT 学习交接](ChatGPT学习交接.md)包含阅读路线、项目实际限制和可复制提示词。
+[实验结果](report/实验与展示结果.md) · [源码导读](ChatGPT学习交接.md)

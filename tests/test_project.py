@@ -1,0 +1,118 @@
+import math
+from pathlib import Path
+import random
+import sys
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
+
+from core.city_model import City, Station, create_hangzhou_lite_city, create_mini_exact_city
+from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
+from experiments.run_benchmarks import exhaustive_open_lines
+from solvers.aco_metro import run_aco_metro
+from solvers.branch_bound import solve_branch_and_bound
+from solvers.memetic_metro import _line_crossover, run_memetic_metro
+
+
+class RoutingTests(unittest.TestCase):
+    def setUp(self):
+        self.city = City("Three stations", [
+            Station(0, "A", 0.0, 0.0, "circle", 1, 1, 0),
+            Station(1, "B", 2.6, 0.0, "circle", 1, 1, 0),
+            Station(2, "C", 5.2, 0.0, "circle", 1, 1, 1),
+        ], [], budget_max=12, max_tunnels=1)
+        self.ev = MetroEvaluator(self.city)
+
+    def test_transfer_and_disconnected_paths(self):
+        for lines, expected in [
+            ([MetroLine(0, [0, 1, 2])], 7.7),
+            ([MetroLine(0, [0, 1]), MetroLine(1, [1, 2])], 12.2),
+            ([MetroLine(0, [0, 1])], 1e18),
+        ]:
+            network = MetroNetwork(lines)
+            dijkstra = self.ev.sparse_dijkstra_all_pairs(network)
+            floyd = self.ev.floyd_all_pairs(network)
+            self.assertAlmostEqual(dijkstra[0][2], expected)
+            self.assertTrue(all(math.isclose(d, f) for row_d, row_f in zip(dijkstra, floyd)
+                                for d, f in zip(row_d, row_f)))
+
+    def test_shared_tunnel_and_loop_cost(self):
+        network = MetroNetwork([MetroLine(0, [0, 1, 2], True), MetroLine(1, [2, 1])])
+        cost, tunnels = self.ev.construction(network)
+        build = self.city.build_cost
+        self.assertAlmostEqual(cost, build[0][1] + build[1][2] * 1.65 + build[2][0])
+        self.assertEqual(tunnels, 2)
+        self.assertFalse(self.ev.within_limits(cost, tunnels))
+        self.assertTrue(self.ev.within_limits(12.0, 1))
+        self.assertFalse(self.ev.within_limits(12.001, 1))
+
+    def test_common_station_closure(self):
+        network = MetroNetwork([MetroLine(0, [0, 1, 2])])
+        result = self.ev.evaluate(network, failure_station=1)
+        self.assertGreater(result.resilience_degradation, 0)
+
+
+class SolverTests(unittest.TestCase):
+    def test_every_aco_candidate_survives_final_geometry_check(self):
+        class CheckingEvaluator(MetroEvaluator):
+            def evaluate(self, net, compute_resilience=False, failure_station=None):
+                result = super().evaluate(net, compute_resilience, failure_station)
+                if not self.within_limits(result.total_cost, result.num_tunnels):
+                    raise AssertionError("Ant submitted an over-limit candidate")
+                return result
+
+        city = create_hangzhou_lite_city()
+        run_aco_metro(city, CheckingEvaluator(city), iterations=40, num_ants=16, seed=42)
+
+    def test_crossover_preserves_line_identity_with_uneven_parents(self):
+        a = MetroNetwork([MetroLine(0, [0, 1]), MetroLine(3, [2, 3])])
+        b = MetroNetwork([MetroLine(1, [1, 2])])
+        child = _line_crossover(a, b, random.Random(42))
+        self.assertEqual([line.line_id for line in child.lines], [0, 1, 3])
+
+    def test_resilience_reorder_keeps_a_new_minimum_in_history(self):
+        old = MetroNetwork([MetroLine(0, [0, 1])])
+        new = MetroNetwork([MetroLine(0, [1, 2])])
+        classes = {
+            (): (100.0, 0.0),
+            (0, 1): (2.0, 0.0),
+            (1, 2): (1.0, 1.0),
+        }
+
+        class ToyEvaluator:
+            def evaluate(self, net, compute_resilience=False):
+                stations = tuple(net.lines[0].stations) if net.lines else ()
+                objective, failure = classes[stations]
+                return SimpleNamespace(
+                    objective=objective, resilience_degradation=failure if compute_resilience else 0.0,
+                    avg_commute_min=objective, total_cost=1.0, num_tunnels=0,
+                )
+
+            @staticmethod
+            def within_limits(cost, tunnels):
+                return True
+
+        with patch("solvers.memetic_metro.mutate_metro_topology", side_effect=lambda _, net, *a, **kw: net.copy()):
+            with patch("solvers.memetic_metro._line_crossover", side_effect=[old.copy() for _ in range(9)] + [new]):
+                result = run_memetic_metro(
+                    None, ToyEvaluator(), [old], pop_size=3, generations=10, use_sa=False,
+                    use_immune=False, two_stage_resilience=True,
+                )
+        self.assertEqual(result.best_net, new)
+        self.assertEqual(result.history[-1][1], 1.0)
+        self.assertEqual(result.snapshots[-1][2].resilience_degradation, 1.0)
+
+    def test_complete_branch_and_bound_matches_independent_enumeration(self):
+        city = create_mini_exact_city(4, seed=14)
+        evaluator = MetroEvaluator(city)
+        result = solve_branch_and_bound(city, evaluator, MetroNetwork([]), complete=True, time_limit_sec=10)
+        answer, count = exhaustive_open_lines(evaluator)
+        self.assertFalse(result.timed_out)
+        self.assertGreater(count, 1)
+        self.assertAlmostEqual(result.best_eval.objective, answer)
+
+
+if __name__ == "__main__":
+    unittest.main()

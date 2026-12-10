@@ -188,10 +188,16 @@ def sa_local_refine(
 def _line_crossover(
     parent_a: MetroNetwork, parent_b: MetroNetwork, rng: random.Random
 ) -> MetroNetwork:
-    k = len(parent_a.lines)
-    return MetroNetwork(
-        [(parent_a.lines[i] if rng.random() < 0.5 else parent_b.lines[i]).copy() for i in range(k)]
-    )
+    a = {line.line_id: line for line in parent_a.lines}
+    b = {line.line_id: line for line in parent_b.lines}
+    offspring = []
+    for line_id in sorted(a.keys() | b.keys()):
+        if line_id in a and line_id in b:
+            line = a[line_id] if rng.random() < 0.5 else b[line_id]
+        else:
+            line = a[line_id] if line_id in a else b[line_id]
+        offspring.append(line.copy())
+    return MetroNetwork(offspring)
 
 
 def run_memetic_metro(
@@ -208,6 +214,8 @@ def run_memetic_metro(
     seed: int = 42,
 ) -> MemeticRunResult:
     """Configurable Memetic solver supporting full 4-stage ablation study."""
+    if not seed_networks or pop_size < 2 or len(seed_networks) > pop_size or generations < 0:
+        raise ValueError("Memetic search needs nonempty seeds fitting a population of at least two")
     rng = random.Random(seed)
 
     pop: List[Tuple[MetroNetwork, EvalResult]] = []
@@ -220,12 +228,27 @@ def run_memetic_metro(
     while len(pop) < pop_size:
         base = rng.choice(seed_networks)
         mut = base.copy()
+        if not use_loop_op:
+            for line in mut.lines:
+                line.is_loop = False
         for _ in range(rng.randint(2, 6)):
             mut = mutate_metro_topology(city, mut, rng, use_loop_op=use_loop_op)
         pop.append((mut, evaluator.evaluate(mut)))
 
     pop.sort(key=lambda x: x[1].objective)
-    best_net, best_ev = pop[0][0].copy(), pop[0][1]
+    best_net = MetroNetwork([])
+    best_ev = evaluator.evaluate(best_net)
+
+    def record_feasible_best() -> None:
+        nonlocal best_net, best_ev
+        for network, result in pop:
+            if result.objective >= best_ev.objective:
+                break
+            if evaluator.within_limits(result.total_cost, result.num_tunnels):
+                best_net, best_ev = network.copy(), result
+                break
+
+    record_feasible_best()
 
     history: List[Tuple[int, float, float]] = [(0, best_ev.objective, best_ev.avg_commute_min)]
     diversity_history: List[Tuple[int, float]] = [(0, _population_diversity(pop))]
@@ -276,6 +299,7 @@ def run_memetic_metro(
             offspring.append((child, c_ev))
 
         pop = sorted(offspring, key=lambda x: x[1].objective)[:pop_size]
+        record_feasible_best()
 
         # Two-stage resilience proxy check on Top-2 elites every 10 gens (low overhead!)
         if two_stage_resilience and gen % 10 == 0:
@@ -289,9 +313,6 @@ def run_memetic_metro(
             if win_idx != 0:
                 pop[0], pop[win_idx] = pop[win_idx], pop[0]
 
-        if pop[0][1].objective < best_ev.objective:
-            best_net, best_ev = pop[0][0].copy(), pop[0][1]
-
         history.append((gen, best_ev.objective, best_ev.avg_commute_min))
         diversity_history.append((gen, _population_diversity(pop)))
         if gen in snap_gens:
@@ -299,6 +320,8 @@ def run_memetic_metro(
 
     # Final full evaluation including hub failure resilience
     best_ev = evaluator.evaluate(best_net, compute_resilience=True)
+    if snapshots[-1][0] == generations:
+        snapshots[-1] = (generations, best_net.copy(), best_ev)
     return MemeticRunResult(
         best_net=best_net,
         best_eval=best_ev,

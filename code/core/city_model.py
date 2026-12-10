@@ -4,7 +4,7 @@ Zero third-party dependencies.
 Includes:
   1. create_hangzhou_lite_city()  — 28 stations across the Qiantang River
   2. create_twin_river_city()     — 24 stations dual-core metropolis across a central river
-  3. create_mini_exact_city(n)    — 6..10 stations for exact Branch & Bound verification
+  3. create_mini_exact_city(n)    — small instances for branch and bound
   4. create_synthetic_city(n)     — arbitrary N stations for Dijkstra vs Floyd complexity scaling
 """
 from dataclasses import dataclass
@@ -243,7 +243,7 @@ def create_twin_river_city() -> City:
 
 
 def create_mini_exact_city(n: int = 8, seed: int = 7) -> City:
-    """Small N-station city (N=6..10) for exact Branch & Bound optimality verification (Lec.10)."""
+    """Create a small station set on two banks for branch-and-bound experiments."""
     rng = random.Random(seed)
     river = [(0.0, 48.0), (50.0, 52.0), (100.0, 48.0)]
     stypes = ["circle", "triangle", "square", "star"]

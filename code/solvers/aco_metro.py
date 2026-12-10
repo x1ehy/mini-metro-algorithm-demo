@@ -40,6 +40,7 @@ def run_aco_metro(
     beta: float = 2.2,
     rho: float = 0.22,
     seed: int = 42,
+    congestion_feedback: bool = True,
 ) -> Tuple[MetroNetwork, EvalResult, List[Tuple[int, float, float]]]:
     """
     Bio-inspired ACO Metro Growth Engine.
@@ -47,6 +48,8 @@ def run_aco_metro(
     """
     rng = random.Random(seed)
     n = city.n
+    if not 1 <= num_lines <= n or num_ants < 1 or iterations < 1:
+        raise ValueError("ACO requires one seed station per line, at least one ant and one round")
 
     # Precompute station activity & heuristic visibility matrix eta[u][v]
     activity = [sum(city.od[i][j] + city.od[j][i] for j in range(n)) for i in range(n)]
@@ -142,26 +145,21 @@ def run_aco_metro(
             if not moved:
                 break
 
-        # Light 2-opt straighten + opportunistic loop closure if budget allows
+        # 2-opt may replace shared or river-crossing edges. Check the new network.
+        net = MetroNetwork(lines)
         for ln in lines:
+            previous = list(ln.stations)
             _straighten_line_2opt(city, ln.stations)
-            if len(ln.stations) >= 5:
-                u, v = ln.stations[-1], ln.stations[0]
-                ek = (u, v) if u < v else (v, u)
-                c_loop = city.build_cost[u][v] * (0.65 if ek in built else 1.0)
-                t_loop = 1 if (ek not in built and city.crosses_river[u][v]) else 0
-                if (
-                    city.dist[u][v] < 38.0
-                    and used_budget + c_loop <= city.budget_max
-                    and tunnels + t_loop <= city.max_tunnels
-                    and rng.random() < 0.35
-                ):
-                    ln.is_loop = True
-                    used_budget += c_loop
-                    tunnels += t_loop
-                    built.add(ek)
+            if ln.stations != previous and not evaluator.within_limits(*evaluator.construction(net)):
+                ln.stations = previous
 
-        return MetroNetwork(lines)
+        for ln in lines:
+            if len(ln.stations) >= 5 and city.dist[ln.stations[-1]][ln.stations[0]] < 38.0:
+                ln.is_loop = True
+                if not evaluator.within_limits(*evaluator.construction(net)) or rng.random() >= 0.35:
+                    ln.is_loop = False
+
+        return net
 
     for it in range(1, iterations + 1):
         iter_solutions: List[Tuple[MetroNetwork, EvalResult]] = []
@@ -190,10 +188,11 @@ def run_aco_metro(
                 tau[v][u] = tau[u][v]
 
         # Congestion Anti-Feedback Damping: discourage overloaded tracks so ants carve relief routes!
-        for (u, v), fl in best_ev.edge_flows.items():
-            if fl > evaluator.edge_capacity * 1.05:
-                tau[u][v] = max(0.08, tau[u][v] * 0.78)
-                tau[v][u] = tau[u][v]
+        if congestion_feedback:
+            for (u, v), fl in best_ev.edge_flows.items():
+                if fl > evaluator.edge_capacity * 1.05:
+                    tau[u][v] = max(0.08, tau[u][v] * 0.78)
+                    tau[v][u] = tau[u][v]
 
         history.append((it, best_ev.objective, best_ev.avg_commute_min))
 

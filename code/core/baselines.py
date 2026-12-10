@@ -81,7 +81,8 @@ def build_mst_baseline(city: City, num_lines: int = 4) -> MetroNetwork:
     Lec.8 Kruskal MST Backbone:
     Constructs minimum-build-cost spanning tree, then decomposes it into K lines
     by iteratively extracting the tree diameter (longest remaining path).
-    Guarantees 100% connectivity & low cost, but has ZERO loops & high hub congestion.
+    The retained lines form a low-cost, loop-free subset of the spanning tree.
+    The line count can leave some stations outside the service network.
     """
     n = city.n
     edges: List[Tuple[float, int, int]] = []

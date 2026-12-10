@@ -4,6 +4,7 @@ Scandinavian Mini-Metro Vector SVG & Interactive HTML5 Live-Train Renderer.
 """
 import json
 import math
+from html import escape
 from typing import Dict, List, Tuple
 
 from core.city_model import City, Station
@@ -21,8 +22,8 @@ def _map_xy(
 def _station_svg(st: Station, sx: float, sy: float, is_transfer: bool, overload_ratio: float) -> str:
     parts: List[str] = []
     # Congestion halo if overloaded
-    if overload_ratio > 0.9:
-        r_halo = 15.0 + min(overload_ratio - 0.9, 1.5) * 10.0
+    if overload_ratio > 1.0:
+        r_halo = 15.0 + min(overload_ratio - 1.0, 1.5) * 10.0
         parts.append(
             f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="{r_halo:.1f}" '
             f'fill="#E63946" fill-opacity="0.22" stroke="#E63946" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="3,2"/>'
@@ -159,7 +160,7 @@ def _render_panel_svg(
     for st in city.stations:
         sx, sy = _map_xy(st.x, st.y, ox, map_oy, pw, map_ph)
         is_transfer = len(ev.station_lines.get(st.id, [])) >= 2
-        ov_ratio = ev.station_transfers.get(st.id, 0.0) / 1400.0
+        ov_ratio = ev.station_transfers.get(st.id, 0.0) / 1350.0
         elems.append(_station_svg(st, sx, sy, is_transfer, ov_ratio))
 
     # Bottom KPI Metrics strip
@@ -168,18 +169,15 @@ def _render_panel_svg(
         f'<rect x="{ox + 16:.1f}" y="{by:.1f}" width="{pw - 32:.1f}" height="36" rx="8" fill="#ECE7DC"/>'
     )
     loops = sum(1 for ln in net.lines if ln.is_loop)
-    metrics_text = (
-        f"Commute: {ev.avg_commute_min:.2f} min  |  "
-        f"Served: {ev.served_ratio * 100:.1f}%  |  "
-        f"Cost: {ev.total_cost:.0f}/{city.budget_max:.0f}  |  "
-        f"Tunnels: {ev.num_tunnels}/{city.max_tunnels}  |  "
-        f"Loops: {loops}  |  "
-        f"Overloaded Hubs: {ev.overloaded_hubs}"
-    )
-    elems.append(
-        f'<text x="{ox + pw * 0.5:.1f}" y="{by + 22:.1f}" text-anchor="middle" '
-        f'font-family="SF Mono, Menlo, monospace" font-size="11.2" font-weight="600" fill="#1D1D1F">{metrics_text}</text>'
-    )
+    headline = (f"J(G) {ev.objective:.2f}  ·  通勤 {ev.avg_commute_min:.2f} min  ·  "
+                f"地铁需求覆盖率 {ev.served_ratio * 100:.1f}%")
+    detail = (f"造价 {ev.total_cost:.1f}/{city.budget_max:.0f}  ·  "
+              f"过江隧道 {ev.num_tunnels}/{city.max_tunnels}  ·  环线 {loops}  ·  超载站 {ev.overloaded_hubs}")
+    for offset, text in ((15, headline), (30, detail)):
+        elems.append(
+            f'<text x="{ox + pw * 0.5:.1f}" y="{by + offset:.1f}" text-anchor="middle" '
+            f'font-family="Microsoft YaHei UI, sans-serif" font-size="11.5" font-weight="600" fill="#1D1D1F">{text}</text>'
+        )
     return "\n".join(elems)
 
 
@@ -202,7 +200,7 @@ def render_comparison_svg(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="{total_h}" viewBox="0 0 {total_w} {total_h}">',
         f'<rect width="{total_w}" height="{total_h}" fill="#EAE5DB"/>',
         '<text x="660" y="34" text-anchor="middle" font-family="PingFang SC, Helvetica Neue, sans-serif" '
-        'font-size="20" font-weight="800" fill="#1D1D1F">Mini Metro 智能线网生长引擎 — 原型对比 (Hangzhou-Lite)</text>',
+        f'font-size="20" font-weight="800" fill="#1D1D1F">Mini Metro · {escape(city.name)} · 线网对照</text>',
     ]
 
     parts.append(
@@ -211,7 +209,7 @@ def render_comparison_svg(
             mst_net,
             mst_ev,
             "Baseline: Kruskal MST 骨干网 (Lec.8)",
-            "造价最省但无环线，跨江通道单一、核心换乘站易拥堵",
+            "按建设造价构建骨干树，再拆分为线路",
             20,
             52,
             pw,
@@ -224,7 +222,7 @@ def render_comparison_svg(
             opt_net,
             opt_ev,
             "Proposed: 免疫混合 Memetic + SA 引擎 (Lec.12-15)",
-            "自动演化换乘枢纽与环线分流，显著降低通勤耗时与拥堵",
+            "在建设限制内比较通勤、拥堵与综合目标",
             670,
             52,
             pw,
@@ -372,7 +370,7 @@ function buildButtons() {{
   const playBtn = document.createElement('button');
   playBtn.textContent = autoPlaying ? '⏸ 暂停进化回放' : '▶ 自动播放进化史';
   playBtn.onclick = () => {{
-    if (autoPlaying) stopAuto();
+    if (autoPlaying) {{ stopAuto(); buildButtons(); }}
     else {{
       autoPlaying = true;
       curIdx = 0;
@@ -393,9 +391,9 @@ function stopAuto() {{
 
 function drawStation(st, isTransfer, ovRatio) {{
   const [sx, sy] = mapXY(st.x, st.y);
-  if (ovRatio > 0.9) {{
+  if (ovRatio > 1.0) {{
     ctx.beginPath();
-    ctx.arc(sx, sy, 17 + Math.min(ovRatio - 0.9, 1.4) * 9, 0, Math.PI * 2);
+    ctx.arc(sx, sy, 17 + Math.min(ovRatio - 1.0, 1.4) * 9, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(230, 57, 70, 0.22)';
     ctx.fill();
   }}
@@ -520,7 +518,7 @@ function draw() {{
   // Draw stations
   DATA.stations.forEach(st => {{
     const isT = (snap.stationLines[String(st.id)] || []).length >= 2;
-    const ov = (snap.transfers[String(st.id)] || 0) / 1400.0;
+    const ov = (snap.transfers[String(st.id)] || 0) / 1350.0;
     drawStation(st, isT, ov);
   }});
 
@@ -620,7 +618,7 @@ def render_ablation_svg(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         f'<rect width="{w}" height="{h}" fill="#EAE5DB"/>',
         '<text x="580" y="32" text-anchor="middle" font-family="PingFang SC, Helvetica Neue, sans-serif" '
-        'font-size="18" font-weight="800" fill="#1D1D1F">实验 4：四阶消融收敛曲线与免疫多样性保护机制验证</text>',
+        'font-size="18" font-weight="800" fill="#1D1D1F">实验 4：四阶消融收敛曲线与种群多样性</text>',
     ]
 
     # Left Panel: Ablation Convergence
@@ -660,8 +658,8 @@ def render_ablation_svg(
         parts.append(f'<text x="{dx0 - 6}" y="{yy + 4:.1f}" text-anchor="end" font-family="Menlo, monospace" font-size="10" fill="#555">{frac * max_d:.2f}</text>')
 
     for label, color, dhist, ly in [
-        ("无免疫抑制 (易早熟收敛)", "#F4A261", div_no_imm, 108),
-        ("开启免疫抑制 (维持多拓扑生态)", "#1D70B8", div_with_imm, 130),
+        ("无免疫抑制", "#A86F0C", div_no_imm, 108),
+        ("开启免疫抑制", "#1D70B8", div_with_imm, 130),
     ]:
         pts = [
             f"{dx0 + (g / max_dg) * (dx1 - dx0):.1f},{dy1 - (d / max_d) * (dy1 - dy0):.1f}"

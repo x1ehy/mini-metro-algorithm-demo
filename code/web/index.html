@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mini Metro · 线网实验室</title>
+  <style>/* INLINE_CSS */</style>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="#network"><span class="brand-mark" aria-hidden="true"></span><strong>Mini Metro</strong><span>线网实验室</span></a>
+    <span id="data-status" class="subtle"></span>
+  </header>
+  <div class="shell">
+    <aside class="rail">
+      <nav aria-label="实验室">
+        <button type="button" data-view="network" aria-pressed="true">线网回放</button>
+        <button type="button" data-view="compare" aria-pressed="false">对照实验</button>
+        <button type="button" data-view="learn" aria-pressed="false">算法说明</button>
+      </nav>
+      <div class="rail-note"><span class="rail-divider"></span>算法设计与智能计算</div>
+    </aside>
+    <main class="sheet">
+      <section id="network" class="view">
+        <div class="page-head">
+          <div><h1 id="city-title">线网回放</h1><p id="city-summary" class="subtle"></p></div>
+          <button type="button" id="open-run" class="primary" hidden>自定义求解</button>
+        </div>
+        <div class="filters">
+          <label>城市 <select id="city"></select></label>
+          <label>预算 <select id="budget"></select></label>
+          <label>机制 <select id="mechanism"></select></label>
+          <label>算法 <select id="method"></select></label>
+          <label class="check"><input id="overlay" type="checkbox">叠加 MST</label>
+        </div>
+        <div class="network-layout">
+          <section class="map-panel" aria-labelledby="map-title">
+            <header class="panel-head"><div><h2 id="map-title">模拟线网</h2><span id="map-caption" class="subtle"></span></div><label class="check"><input id="motion" type="checkbox">列车动画</label></header>
+            <div class="map-frame"><canvas id="map" aria-label="地铁线路与站点地图" role="img">请通过右侧指标或站点选择查看数据。</canvas></div>
+            <div class="map-footer">
+              <div id="legend" class="legend" aria-label="地图图例"></div>
+              <label>查看站点 <select id="station"></select></label>
+            </div>
+            <div id="station-info" class="station-info subtle" aria-live="polite"></div>
+            <div class="timeline">
+              <div class="timeline-actions"><button id="back" type="button" aria-label="上一快照">‹</button><button id="play" type="button" aria-pressed="false">播放快照</button><button id="forward" type="button" aria-label="下一快照">›</button></div>
+              <input id="frames" type="range" min="0" max="0" value="0" aria-label="演化快照"><output id="frame-label" for="frames"></output>
+            </div>
+          </section>
+          <section class="metrics" aria-labelledby="metrics-title">
+            <header class="panel-head"><div><h2 id="metrics-title">线网评价</h2><span id="metrics-label" class="subtle"></span></div></header>
+            <div class="score"><span>综合目标 <i>J(G)</i></span><strong id="objective"></strong><small id="delta"></small></div>
+            <dl id="metrics-list" class="metrics-list"></dl>
+            <div class="breakdown"><h3>目标值构成</h3><dl id="components"></dl></div>
+          </section>
+        </div>
+      </section>
+      <section id="compare" class="view" hidden>
+        <div class="page-head">
+          <div><h1>对照实验</h1><p id="compare-summary" class="subtle"></p></div>
+          <button type="button" id="download">导出当前对照 JSON</button>
+        </div>
+        <div class="filters">
+          <label>城市 <select id="compare-city"></select></label>
+          <label>实验 <select id="experiment">
+            <option value="method">算法横向对照</option>
+            <option value="budget">改变建设预算</option>
+            <option value="feedback">切换 ACO 反反馈</option>
+            <option value="immune">切换免疫抑制</option>
+          </select></label>
+        </div>
+        <div class="compare-layout">
+          <section class="table-panel" aria-labelledby="table-title">
+            <header class="panel-head"><div><h2 id="table-title">结果对照</h2><span id="table-desc" class="subtle"></span></div></header>
+            <div class="table-wrap"><table><thead><tr><th scope="col">方案</th><th scope="col">J(G) ↓</th><th scope="col">通勤 (min)</th><th scope="col">覆盖 (%)</th><th scope="col">造价</th><th scope="col">关站增幅 (%)</th><th scope="col" id="focus-column"></th></tr></thead><tbody id="compare-rows"></tbody></table></div>
+            <div id="compare-note" class="compare-note subtle"></div>
+          </section>
+          <section class="chart-panel" aria-labelledby="chart-title">
+            <header class="panel-head"><div><h2 id="chart-title">目标值</h2><span id="chart-caption" class="subtle"></span></div></header>
+            <div id="chart" class="chart"></div>
+          </section>
+        </div>
+        <section class="history" aria-labelledby="history-title">
+          <header class="panel-head"><div><h2 id="history-title">搜索过程</h2><span id="history-caption" class="subtle"></span></div></header>
+          <canvas id="history-chart" role="img" aria-label="迭代过程中记录的综合目标值"></canvas>
+          <div id="history-legend" class="legend"></div>
+        </section>
+      </section>
+      <section id="learn" class="view" hidden>
+        <div class="page-head"><div><h1>算法说明</h1><p class="subtle">跟踪一次换乘、一次选边和一代演化。</p></div></div>
+        <div class="learn-grid">
+          <article class="lesson">
+            <h2>分层换乘图</h2>
+            <p>一个物理站可以有多个站台。乘客从站厅进站台，沿同一线路行驶，换线时经站厅进入另一条线的站台。</p>
+            <label>三站例子 <select id="example"><option value="direct">A → B → C 同线</option><option value="transfer">在 B 站换线</option><option value="off">C 站断连</option></select></label>
+            <div id="example-figure" class="example-figure"></div>
+            <p id="example-result" class="subtle" aria-live="polite"></p>
+          </article>
+          <article class="lesson">
+            <h2>拥堵反反馈 ACO</h2>
+            <p>蚂蚁按信息素、需求和造价的权重选择下一站。每轮结束后蒸发，再给优质路线增加信息素。最佳线路的某个路段负载超过容量的 1.05 倍时，该边信息素额外乘 0.78。</p>
+            <button type="button" data-open-experiment="feedback">查看反反馈对照</button>
+          </article>
+          <article class="lesson">
+            <h2>Memetic、模拟退火和免疫选择</h2>
+            <p>用基线和 ACO 初始化种群，按整条线路交叉，再执行插站、修剪、成环、建换乘等变异。模拟退火精修单个候选。免疫选择看边集的 Jaccard 相似度，降低扎堆候选在锦标赛中被选为父代的机会。</p>
+            <button type="button" data-open-experiment="immune">查看免疫对照</button>
+            <button type="button" id="open-loop" hidden>查看真实成环快照</button>
+          </article>
+          <article class="lesson">
+            <h2>分支限界</h2>
+            <p>从部分线路出发逐步加站。预算不可行，或乐观下界已经追不上当前最好值时，就跳过该子树。微型实验用独立穷举核对至多两条开链的模型。较大实例展示限时受限搜索。</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="run-dialog">
+    <form id="run-form">
+      <div class="dialog-head"><h2>运行一组新的实验</h2><button type="button" id="close-run">关闭</button></div>
+      <p class="subtle">使用当前城市，重新计算同一配置下的五种方案。现场快跑使用 35 代。</p>
+      <div class="dialog-fields">
+        <label>建设预算 <input id="live-budget" type="number" min="160" max="750" step="1" required></label>
+        <label>随机种子 <input id="seed" type="number" min="0" max="99999" step="1" value="42" required></label>
+        <label class="check"><input id="live-feedback" type="checkbox" checked>ACO 拥堵反反馈</label>
+        <label class="check"><input id="live-immune" type="checkbox" checked>Memetic 免疫抑制</label>
+      </div>
+      <footer><button type="submit" id="run-submit" class="primary">运行实验</button><span id="run-status" role="status"></span></footer>
+    </form>
+  </dialog>
+  <noscript>打开浏览器的 JavaScript 后即可使用线路和实验交互。</noscript>
+  <script id="dataset" type="application/json">{{DATASET}}</script>
+  <script>/* INLINE_JS */</script>
+</body>
+</html>

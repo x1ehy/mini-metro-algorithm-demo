@@ -1,10 +1,6 @@
 """
-Exact Branch & Bound Solver for Small-Scale Mini Metro Networks (Lec.10: Limits of Algorithms).
-100% Pure Python.
-Demonstrates:
-  1. Exact global optimal metro network on small cities (N=6..9) as ground truth.
-  2. Admissible Lower Bound pruning (ideal Euclidean direct metro time + remaining budget check).
-  3. Exponential node explosion as N grows, illustrating NP-Hardness in practice.
+Branch and bound for up to a fixed number of simple open metro lines.
+Enumeration can be complete for very small instances, or restricted to nearby stations.
 """
 from dataclasses import dataclass
 import time
@@ -30,22 +26,25 @@ def solve_branch_and_bound(
     init_net: MetroNetwork,
     max_lines: int = 2,
     time_limit_sec: float = 3.0,
+    complete: bool = False,
 ) -> BnBResult:
     """
-    Branch & Bound over valid edge subsets / line constructions for small N.
-    Uses:
-      - Upper bound initialized from MST/Greedy heuristic (tight initial pruning!)
-      - Admissible lower bound:
-          LB = ideal_direct_commute_time (assuming every pair connected by straight metro edge,
-               zero transfers, zero congestion!)
-        Plus exact budget & tunnel feasibility pruning.
+    With complete=True the domain contains at most max_lines open lines without
+    repeated stations. Budget and tunnel limits apply. A time limit may stop either mode.
     """
     t0 = time.perf_counter()
     n = city.n
-    init_ev = evaluator.evaluate(init_net)
-    best_net = init_net.copy()
-    best_ev = init_ev
-    best_obj = init_ev.objective
+    best_net = MetroNetwork([])
+    best_ev = evaluator.evaluate(best_net)
+    if len(init_net.lines) <= max_lines and all(
+        not line.is_loop and 2 <= len(line.stations) <= n
+        and len(set(line.stations)) == len(line.stations)
+        for line in init_net.lines
+    ):
+        initial = evaluator.evaluate(init_net)
+        if evaluator.within_limits(initial.total_cost, initial.num_tunnels):
+            best_net, best_ev = init_net.copy(), initial
+    best_obj = best_ev.objective
 
     # Precompute ideal lower bound for each station if served vs unserved
     inv_speed = 1.0 / evaluator.metro_speed
@@ -53,7 +52,10 @@ def solve_branch_and_bound(
     for i in range(n):
         for j in range(n):
             if i != j:
-                min_trip[i][j] = city.dist[i][j] * inv_speed + evaluator.dwell_time
+                min_trip[i][j] = min(
+                    city.dist[i][j] * inv_speed + evaluator.dwell_time,
+                    evaluator.fallback_time[i][j],
+                )
 
     # Order candidate stations by descending total OD demand for faster pruning
     demand_rank = sorted(
@@ -71,12 +73,12 @@ def solve_branch_and_bound(
     nodes_pruned = 0
     timed_out = False
 
-    def optimistic_lower_bound(covered: Set[int], cur_cost: float, cur_tunnels: int) -> float:
+    def optimistic_lower_bound(covered: Set[int], cur_cost: float) -> float:
         """
         Admissible lower bound:
         Any station that CANNOT be reached within remaining budget MUST pay fallback car time!
         """
-        rem_budget = city.budget_max - cur_cost
+        rem_budget = city.budget_max + 1e-8 - cur_cost
         unreachable = {
             s for s in range(n) if (s not in covered and min_inc_cost[s] > rem_budget)
         }
@@ -95,10 +97,7 @@ def solve_branch_and_bound(
                             wt += od[i][j] * fb[i][j]
                         else:
                             wt += od[i][j] * min_trip[i][j]
-        lb = wt / city.total_demand
-        if cur_tunnels > city.max_tunnels:
-            lb += 12.0 * (cur_tunnels - city.max_tunnels)
-        return lb
+        return wt / city.total_demand
 
     def dfs(
         lines: List[List[int]],
@@ -118,13 +117,13 @@ def solve_branch_and_bound(
         covered = {s for ln in lines for s in ln}
 
         # Pruning 1: Budget / Tunnel hard bound
-        if cur_cost > city.budget_max or cur_tunnels > city.max_tunnels:
+        if not evaluator.within_limits(cur_cost, cur_tunnels):
             nodes_pruned += 1
             return
 
         # Pruning 2: Admissible Lower Bound check
-        lb = optimistic_lower_bound(covered, cur_cost, cur_tunnels)
-        if lb >= best_obj - 1e-6:
+        lb = optimistic_lower_bound(covered, cur_cost)
+        if lb >= best_obj:
             nodes_pruned += 1
             return
 
@@ -141,16 +140,16 @@ def solve_branch_and_bound(
         cur_ln = lines[cur_line_idx]
 
         # Branch A: Extend current line with a nearby unvisited station
-        if len(cur_ln) < min(n, 6):
+        if len(cur_ln) < (n if complete else min(n, 6)):
             last = cur_ln[-1] if cur_ln else -1
             candidates = demand_rank if last == -1 else sorted(
                 [s for s in range(n) if s not in cur_ln],
                 key=lambda s: city.build_cost[last][s],
             )
-            # Symmetry breaking on first station of line 0
-            if cur_line_idx == 0 and last == -1:
+            # Candidate caps in the restricted mode are a search heuristic.
+            if not complete and cur_line_idx == 0 and last == -1:
                 candidates = candidates[:3]
-            elif last != -1:
+            elif not complete and last != -1:
                 candidates = candidates[:4]
 
             for nxt in candidates:
@@ -159,14 +158,14 @@ def solve_branch_and_bound(
                     dfs(lines, cur_line_idx, built_edges, cur_cost, cur_tunnels)
                     cur_ln.pop()
                 else:
-                    if len(cur_ln) >= 2 and city.angle_degrees(cur_ln[-2], last, nxt) < 50.0:
+                    if not complete and len(cur_ln) >= 2 and city.angle_degrees(cur_ln[-2], last, nxt) < 50.0:
                         nodes_pruned += 1
                         continue
                     ek = (last, nxt) if last < nxt else (nxt, last)
                     is_new = ek not in built_edges
                     inc_c = city.build_cost[last][nxt] * (1.0 if is_new else 0.65)
                     inc_t = 1 if (is_new and city.crosses_river[last][nxt]) else 0
-                    if cur_cost + inc_c > city.budget_max or cur_tunnels + inc_t > city.max_tunnels:
+                    if not evaluator.within_limits(cur_cost + inc_c, cur_tunnels + inc_t):
                         nodes_pruned += 1
                         continue
                     cur_ln.append(nxt)

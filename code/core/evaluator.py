@@ -123,10 +123,9 @@ class EvalResult:
 class MetroEvaluator:
     """
     Evaluates a MetroNetwork using an Expanded Transfer Graph:
-    - Speed: 2.2 map-units / min (~45 km/h metro)
-    - Dwell time: 0.7 min per stop
-    - Transfer penalty: 5.5 min per line change
-    - Unserved OD fallback: car/bus at 0.55 map-units/min + 12 min wait
+    - Default speed: 2.6 map-units/min, with 0.6 min dwell per track segment
+    - Station entry and exit: 2.25 min each, with another 4.5 min per line change
+    - Road fallback: 0.60 map-units/min plus 15 min
     """
 
     def __init__(
@@ -182,8 +181,8 @@ class MetroEvaluator:
         adj: List[List[Tuple[int, float, int, int]]] = [[] for _ in range(next_id)]
 
         # Boarding / alighting edges between super-node s and (s, line)
-        # Boarding costs half transfer_penalty (waiting), alighting costs 0;
-        # changing lines via super-node costs transfer_penalty!
+        # Entry and exit each cost half the transfer penalty.
+        # Changing lines via the station hall costs the full penalty.
         half_t = self.transfer_penalty * 0.5
         for (s, lid), nid in state_id.items():
             adj[s].append((nid, half_t, -1, s))
@@ -270,27 +269,33 @@ class MetroEvaluator:
         n = self.city.n
         return [[D[i][j] for j in range(n)] for i in range(n)]
 
-    def evaluate(self, net: MetroNetwork, compute_resilience: bool = False) -> EvalResult:
-        city = self.city
-        n = city.n
-
-        # 1. Construction cost, river tunnels, and sharp-angle geometry penalty
+    def construction(self, net: MetroNetwork) -> Tuple[float, int]:
+        """Return total cost and number of distinct river crossings."""
         total_cost = 0.0
         num_tunnels = 0
-        sharp_angle_pen = 0.0
         built_edges: Set[Tuple[int, int]] = set()
         for ln in net.lines:
-            edges = ln.edges()
-            for u, v in edges:
+            for u, v in ln.edges():
                 e = (u, v) if u < v else (v, u)
-                # Shared track corridor saves 35% civil engineering cost
                 mult = 0.65 if e in built_edges else 1.0
-                total_cost += city.build_cost[u][v] * mult
+                total_cost += self.city.build_cost[u][v] * mult
                 if e not in built_edges:
                     built_edges.add(e)
-                    if city.crosses_river[u][v]:
+                    if self.city.crosses_river[u][v]:
                         num_tunnels += 1
-            # Sharp angle check (< 55 degrees penalized)
+        return total_cost, num_tunnels
+
+    def within_limits(self, cost: float, tunnels: int) -> bool:
+        return cost <= self.city.budget_max + 1e-8 and tunnels <= self.city.max_tunnels
+
+    def evaluate(
+        self, net: MetroNetwork, compute_resilience: bool = False, failure_station: Optional[int] = None
+    ) -> EvalResult:
+        city = self.city
+        n = city.n
+        total_cost, num_tunnels = self.construction(net)
+        sharp_angle_pen = 0.0
+        for ln in net.lines:
             st = ln.stations
             m = len(st)
             if m >= 3:
@@ -368,7 +373,7 @@ class MetroEvaluator:
 
         # 4. Budget & tunnel violation penalties
         budget_pen = 0.0
-        if total_cost > city.budget_max:
+        if total_cost > city.budget_max + 1e-8:
             over = total_cost - city.budget_max
             budget_pen += 0.35 * over + 0.008 * (over ** 2)
         if num_tunnels > city.max_tunnels:
@@ -376,9 +381,11 @@ class MetroEvaluator:
 
         # 5. Optional resilience check (disable busiest transfer hub)
         resilience_deg = 0.0
-        if compute_resilience and station_transfers:
-            busiest = max(station_transfers.items(), key=lambda kv: kv[1])[0]
-            if station_transfers[busiest] > 0:
+        if compute_resilience or failure_station is not None:
+            busiest = failure_station
+            if busiest is None and any(station_transfers.values()):
+                busiest = max(station_transfers, key=station_transfers.get)
+            if busiest is not None:
                 adj_f, sl_f, nn_f = self._build_expanded_graph(net, banned_station=busiest)
                 wt_f = 0.0
                 for s in range(n):

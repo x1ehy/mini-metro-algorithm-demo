@@ -1,288 +1,292 @@
-"""
-Automated Full Benchmark Suite (4 Core Experiments) for Mini Metro Intelligent Network Engine.
-100% Pure Python Standard Library — ZERO external algorithm or plotting packages required!
+"""Four benchmark groups and release tables for Mini Metro."""
 
-Experiments:
-  Exp 1: Sparse Handwritten-Heap Dijkstra O(N*E log V) vs Floyd-Warshall O(V^3) Complexity Scaling
-  Exp 2: NP-Hard Exact Limit — Branch & Bound vs MST / Greedy / ACO / IM-SA-MA on N=6..9 Mini Cities
-  Exp 3: Multi-Algorithm Comparison on Hangzhou-Lite (28 stations) & Twin-River Metropolis (24 stations)
-  Exp 4: 4-Stage Ablation Study (GA -> GA+SA -> GA+SA+Loop -> Full IM-SA-MA) + Immune Diversity Tracking
-"""
+import argparse
+from dataclasses import asdict, replace
+from itertools import permutations, product
 import json
-import os
+from pathlib import Path
+import platform
+from statistics import mean, stdev
 import sys
 import time
 
-# Allow running from repo root or code/
-CODE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if CODE_DIR not in sys.path:
-    sys.path.insert(0, CODE_DIR)
+CODE_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(CODE_DIR))
 
 from core.baselines import build_greedy_demand_baseline, build_mst_baseline
-from core.city_model import (
-    create_hangzhou_lite_city,
-    create_mini_exact_city,
-    create_synthetic_city,
-    create_twin_river_city,
-)
-from core.evaluator import MetroEvaluator
+from core.city_model import create_hangzhou_lite_city, create_mini_exact_city, create_synthetic_city
+from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
+from core.study import CITY_FACTORIES, StudyConfig, export_metrics, export_study, fit_to_limits, run_study
+from lab import DATA_PATH, write_file
 from solvers.aco_metro import run_aco_metro
 from solvers.branch_bound import solve_branch_and_bound
 from solvers.memetic_metro import run_memetic_metro
-from viz.svg_renderer import (
-    render_ablation_svg,
-    render_comparison_svg,
-    render_complexity_svg,
-    render_interactive_html,
-)
+from viz.svg_renderer import render_ablation_svg, render_comparison_svg, render_complexity_svg
 
 
-def run_exp1_complexity(out_dir: str) -> list:
-    print("\n" + "=" * 80)
-    print("EXP 1: Sparse Handwritten-Heap Dijkstra O(N*E log V) vs Floyd-Warshall O(V^3)")
-    print("=" * 80)
+OUT_DIR = CODE_DIR / "outputs"
+REPORT_PATH = CODE_DIR.parent / "report" / "实验与展示结果.md"
+
+
+def run_exp1_complexity(out_dir: Path) -> list:
     records = []
-    for n_st in (16, 28, 42, 56):
-        city = create_synthetic_city(n_st, seed=100 + n_st)
-        ev = MetroEvaluator(city)
-        net = build_mst_baseline(city, num_lines=max(4, n_st // 8))
-        _, _, v_exp = ev._build_expanded_graph(net)
+    for n in (16, 28, 42, 56):
+        city = create_synthetic_city(n, seed=100 + n)
+        evaluator = MetroEvaluator(city)
+        network = build_mst_baseline(city, num_lines=max(4, n // 8))
+        _, _, expanded = evaluator._build_expanded_graph(network)
+        dijkstra = evaluator.sparse_dijkstra_all_pairs(network)
+        floyd = evaluator.floyd_all_pairs(network)
+        pairs = [
+            (dijkstra[i][j], floyd[i][j])
+            for i in range(n)
+            for j in range(n)
+        ]
+        if any((d < 1e12) != (f < 1e12) for d, f in pairs):
+            raise AssertionError("Dijkstra/Floyd reachability disagreement")
+        max_error = max(abs(d - f) for d, f in pairs if d < 1e12)
+        if max_error > 1e-9:
+            raise AssertionError("Dijkstra/Floyd distance disagreement")
 
-        # Correctness check
-        d_mat = ev.sparse_dijkstra_all_pairs(net)
-        f_mat = ev.floyd_all_pairs(net)
-        max_err = max(
-            abs(d_mat[i][j] - f_mat[i][j])
-            for i in range(n_st)
-            for j in range(n_st)
-            if d_mat[i][j] < 1e12 and f_mat[i][j] < 1e12
-        )
-
-        reps_d = 12 if n_st <= 30 else 5
-        t0 = time.perf_counter()
-        for _ in range(reps_d):
-            ev.sparse_dijkstra_all_pairs(net)
-        ms_d = (time.perf_counter() - t0) * 1000.0 / reps_d
-
-        reps_f = 5 if n_st <= 30 else 2
-        t0 = time.perf_counter()
-        for _ in range(reps_f):
-            ev.floyd_all_pairs(net)
-        ms_f = (time.perf_counter() - t0) * 1000.0 / reps_f
-
-        speedup = ms_f / max(ms_d, 1e-6)
-        print(
-            f"  N={n_st:2d} (V_expanded={v_exp:3d}) | Dijkstra={ms_d:6.2f} ms | "
-            f"Floyd={ms_f:7.2f} ms | Speedup={speedup:5.2f}x | MaxErr={max_err:.1e}"
-        )
-        records.append((n_st, v_exp, round(ms_d, 2), round(ms_f, 2)))
-
-    render_complexity_svg(records, os.path.join(out_dir, "exp1_complexity.svg"))
+        timings = []
+        for shortest in (evaluator.sparse_dijkstra_all_pairs, evaluator.floyd_all_pairs):
+            start = time.perf_counter()
+            for _ in range(8):
+                shortest(network)
+            timings.append((time.perf_counter() - start) * 1000 / 8)
+        records.append({"n": n, "expanded": expanded,
+                        "dijkstra_ms": round(timings[0], 4), "floyd_ms": round(timings[1], 4),
+                        "max_error": max_error})
+        print(f"  N={n} V={expanded} max_error={max_error:.2g}", flush=True)
+    render_complexity_svg(
+        [(r["n"], r["expanded"], r["dijkstra_ms"], r["floyd_ms"]) for r in records],
+        out_dir / "exp1_complexity.svg",
+    )
     return records
 
 
-def run_exp2_exact_bnb() -> list:
-    print("\n" + "=" * 80)
-    print("EXP 2: NP-Hard Exact Limit — Branch & Bound vs Heuristics on Mini Cities (N=6..9)")
-    print("=" * 80)
-    rows = []
-    for n_st in (6, 7, 8, 9):
-        city = create_mini_exact_city(n_st, seed=10 + n_st)
-        ev = MetroEvaluator(city)
-        mst_net = build_mst_baseline(city, num_lines=2)
-        mst_ev = ev.evaluate(mst_net)
-
-        bnb = solve_branch_and_bound(city, ev, mst_net, max_lines=2, time_limit_sec=2.5)
-        aco_net, aco_ev, _ = run_aco_metro(city, ev, num_lines=2, num_ants=10, iterations=25, seed=42)
-        mem = run_memetic_metro(
-            city, ev, [mst_net], pop_size=12, generations=25, sa_steps=10, seed=42
-        )
-
-        gap_mst = (mst_ev.objective - bnb.best_eval.objective) / bnb.best_eval.objective * 100.0
-        gap_mem = (mem.best_eval.objective - bnb.best_eval.objective) / bnb.best_eval.objective * 100.0
-        status = "TIMEOUT(2.5s)" if bnb.timed_out else f"{bnb.runtime_sec*1000:.0f}ms"
-        print(
-            f"  N={n_st} | B&B Obj={bnb.best_eval.objective:5.2f} ({status}, nodes={bnb.nodes_explored:5d}, pruned={bnb.nodes_pruned:5d}) | "
-            f"MST={mst_ev.objective:5.2f} (+{gap_mst:4.1f}%) | ACO={aco_ev.objective:5.2f} | IM-SA-MA={mem.best_eval.objective:5.2f} ({gap_mem:+4.1f}%)"
-        )
-        rows.append(
-            {
-                "n": n_st,
-                "bnb_obj": round(bnb.best_eval.objective, 2),
-                "bnb_nodes": bnb.nodes_explored,
-                "bnb_pruned": bnb.nodes_pruned,
-                "bnb_time_ms": round(bnb.runtime_sec * 1000.0, 1),
-                "bnb_timeout": bnb.timed_out,
-                "mst_obj": round(mst_ev.objective, 2),
-                "aco_obj": round(aco_ev.objective, 2),
-                "memetic_obj": round(mem.best_eval.objective, 2),
-            }
-        )
-    return rows
-
-
-def run_exp3_cities(out_dir: str, pre_dir: str) -> dict:
-    print("\n" + "=" * 80)
-    print("EXP 3: Multi-Algorithm Comparison on Hangzhou-Lite (28st) & Twin-River (24st)")
-    print("=" * 80)
-    summary = {}
-    for key, city in [
-        ("hangzhou", create_hangzhou_lite_city()),
-        ("twin_river", create_twin_river_city()),
-    ]:
-        ev = MetroEvaluator(city)
-        print(f"\n--- City: {city.name} (Budget={city.budget_max}, MaxTunnels={city.max_tunnels}) ---")
-
-        t0 = time.perf_counter()
-        mst_net = build_mst_baseline(city, num_lines=4)
-        mst_ev = ev.evaluate(mst_net, compute_resilience=True)
-        t_mst = time.perf_counter() - t0
-
-        t0 = time.perf_counter()
-        greedy_net = build_greedy_demand_baseline(city, num_lines=4)
-        greedy_ev = ev.evaluate(greedy_net, compute_resilience=True)
-        t_greedy = time.perf_counter() - t0
-
-        t0 = time.perf_counter()
-        aco_net, aco_ev, _ = run_aco_metro(city, ev, num_lines=4, num_ants=16, iterations=40, seed=42)
-        aco_ev = ev.evaluate(aco_net, compute_resilience=True)
-        t_aco = time.perf_counter() - t0
-
-        t0 = time.perf_counter()
-        ga_res = run_memetic_metro(
-            city, ev, [mst_net, greedy_net],
-            pop_size=16, generations=50, sa_steps=0,
-            use_sa=False, use_loop_op=False, use_immune=False, two_stage_resilience=False, seed=42
-        )
-        t_ga = time.perf_counter() - t0
-
-        t0 = time.perf_counter()
-        mem_res = run_memetic_metro(
-            city, ev, [mst_net, greedy_net, aco_net],
-            pop_size=18, generations=55, sa_steps=14,
-            use_sa=True, use_loop_op=True, use_immune=True, two_stage_resilience=True, seed=42
-        )
-        t_mem = time.perf_counter() - t0
-
-        city_rows = []
-        print(f"  {'Algorithm':<24} | {'Obj':>6} | {'Commute':>8} | {'Served':>6} | {'Cost':>6} | {'Tunn':>4} | {'Loop':>4} | {'HubFail':>7} | {'Time':>6}")
-        print("  " + "-" * 94)
-        for name, net, res_ev, dt in [
-            ("Kruskal MST (Lec.8)", mst_net, mst_ev, t_mst),
-            ("Greedy Demand (Lec.8)", greedy_net, greedy_ev, t_greedy),
-            ("Congestion ACO (Lec.13)", aco_net, aco_ev, t_aco),
-            ("Pure GA (Lec.12)", ga_res.best_net, ga_res.best_eval, t_ga),
-            ("IM-SA-MA (Ours)", mem_res.best_net, mem_res.best_eval, t_mem),
-        ]:
-            loops = sum(1 for ln in net.lines if ln.is_loop)
-            print(
-                f"  {name:<24} | {res_ev.objective:6.2f} | {res_ev.avg_commute_min:5.2f}min | "
-                f"{res_ev.served_ratio*100:5.1f}% | {res_ev.total_cost:6.1f} | "
-                f"{res_ev.num_tunnels:2d}/{city.max_tunnels:<1d} | {loops:4d} | +{res_ev.resilience_degradation*100:5.1f}% | {dt:5.2f}s"
-            )
-            city_rows.append(
-                {
-                    "alg": name,
-                    "obj": round(res_ev.objective, 2),
-                    "commute_min": round(res_ev.avg_commute_min, 2),
-                    "served_pct": round(res_ev.served_ratio * 100.0, 1),
-                    "cost": round(res_ev.total_cost, 1),
-                    "tunnels": res_ev.num_tunnels,
-                    "loops": loops,
-                    "overloaded_hubs": res_ev.overloaded_hubs,
-                    "hub_fail_pct": round(res_ev.resilience_degradation * 100.0, 1),
-                    "time_sec": round(dt, 2),
-                }
-            )
-        summary[key] = city_rows
-
-        render_comparison_svg(
-            city, mst_net, mst_ev, mem_res.best_net, mem_res.best_eval,
-            mem_res.history, os.path.join(out_dir, f"exp3_{key}_comparison.svg")
-        )
-        if key == "hangzhou":
-            html_snaps = [
-                ("Baseline: Kruskal MST", mst_net, mst_ev),
-                ("Baseline: Greedy", greedy_net, greedy_ev),
-                ("Bio-ACO (Lec.13)", aco_net, aco_ev),
-            ] + [(f"IM-SA-MA Gen {g}", n, e) for g, n, e in mem_res.snapshots]
-            render_interactive_html(city, html_snaps, os.path.join(out_dir, "mini_metro_demo.html"))
-            render_interactive_html(city, html_snaps, os.path.join(pre_dir, "mini_metro_demo.html"))
-
-    return summary
-
-
-def run_exp4_ablation(out_dir: str) -> list:
-    print("\n" + "=" * 80)
-    print("EXP 4: 4-Stage Ablation Study on Hangzhou-Lite (GA -> +SA -> +Loop -> +Immune)")
-    print("=" * 80)
-    city = create_hangzhou_lite_city()
-    ev = MetroEvaluator(city)
-    seeds = [build_mst_baseline(city, 4), build_greedy_demand_baseline(city, 4)]
-
-    configs = [
-        ("1. Pure GA", "#94A3B8", False, False, False),
-        ("2. GA + SA Local", "#F4A261", True, False, False),
-        ("3. GA + SA + LoopOp", "#2A9D8F", True, True, False),
-        ("4. Full IM-SA-MA (+Immune)", "#1D70B8", True, True, True),
+def exhaustive_open_lines(evaluator: MetroEvaluator) -> tuple[float, int]:
+    """Independent oracle: enumerate every ordered encoding of up to two paths."""
+    n = evaluator.city.n
+    paths = [
+        path for length in range(2, n + 1)
+        for path in permutations(range(n), length)
     ]
-    curves = []
-    ablation_rows = []
-    div_no_imm = []
-    div_with_imm = []
+    best = evaluator.evaluate(MetroNetwork([])).objective
+    feasible_count = 1
+    for count in (1, 2):
+        for choices in product(paths, repeat=count):
+            net = MetroNetwork([MetroLine(i, list(path)) for i, path in enumerate(choices)])
+            if evaluator.within_limits(*evaluator.construction(net)):
+                best = min(best, evaluator.evaluate(net).objective)
+                feasible_count += 1
+    return best, feasible_count
 
-    for label, color, use_sa, use_loop, use_imm in configs:
-        res = run_memetic_metro(
-            city, ev, seeds,
-            pop_size=16, generations=45, sa_steps=12,
-            use_sa=use_sa, use_loop_op=use_loop, use_immune=use_imm,
-            two_stage_resilience=use_imm, seed=42
-        )
-        loops = sum(1 for ln in res.best_net.lines if ln.is_loop)
-        final_div = res.diversity_history[-1][1]
-        print(
-            f"  {label:<28} | Obj={res.best_eval.objective:6.2f} | Commute={res.best_eval.avg_commute_min:5.2f}min | "
-            f"Served={res.best_eval.served_ratio*100:5.1f}% | Loops={loops} | FinalDiv={final_div:.3f}"
-        )
-        curves.append((label, color, res.history))
-        if use_sa and use_loop and not use_imm:
-            div_no_imm = res.diversity_history
-        if use_imm:
-            div_with_imm = res.diversity_history
-        ablation_rows.append(
-            {
-                "variant": label,
-                "obj": round(res.best_eval.objective, 2),
-                "commute_min": round(res.best_eval.avg_commute_min, 2),
-                "served_pct": round(res.best_eval.served_ratio * 100.0, 1),
-                "loops": loops,
-                "final_diversity": round(final_div, 3),
+
+def run_exp2_search() -> dict:
+    city = create_mini_exact_city(4, seed=14)
+    evaluator = MetroEvaluator(city)
+    tiny = solve_branch_and_bound(
+        city, evaluator, build_mst_baseline(city, 2), max_lines=2, time_limit_sec=10, complete=True
+    )
+    oracle, feasible_count = exhaustive_open_lines(evaluator)
+    if tiny.timed_out or abs(tiny.best_eval.objective - oracle) > 1e-8:
+        raise AssertionError("Complete branch and bound disagrees with the independent oracle")
+    print(f"  N=4 exact comparison passed: {oracle:.4f}", flush=True)
+    exact = {"n": 4, "bnb_obj": round(tiny.best_eval.objective, 5), "oracle_obj": round(oracle, 5),
+             "oracle_feasible_networks": feasible_count, "bnb_nodes": tiny.nodes_explored,
+             "bnb_pruned": tiny.nodes_pruned, "domain": "at most two simple open lines"}
+    larger = []
+    for n in (6, 7, 8, 9):
+        city = create_mini_exact_city(n, seed=10 + n)
+        evaluator = MetroEvaluator(city)
+        mst = fit_to_limits(build_mst_baseline(city, 2), evaluator)
+        branch = solve_branch_and_bound(city, evaluator, mst, max_lines=2, time_limit_sec=2.5)
+        aco, aco_eval, _ = run_aco_metro(city, evaluator, num_lines=2, num_ants=10, iterations=25)
+        memetic = run_memetic_metro(city, evaluator, [mst, aco], pop_size=12, generations=25, sa_steps=10)
+        larger.append({
+            "n": n, "bnb_obj": round(branch.best_eval.objective, 4), "bnb_nodes": branch.nodes_explored,
+            "bnb_pruned": branch.nodes_pruned, "bnb_time_ms": round(branch.runtime_sec * 1000, 2),
+            "bnb_timeout": branch.timed_out, "aco_obj": round(aco_eval.objective, 4),
+            "memetic_obj": round(memetic.best_eval.objective, 4),
+        })
+        print(f"  N={n} restricted, timeout={branch.timed_out}", flush=True)
+    return {"exact_oracle": exact, "restricted": larger,
+            "restriction": "at most two open lines, first start up to 3, extensions up to 4, length up to 6"}
+
+
+def standard_cases(dataset: dict) -> dict:
+    return {
+        item["city"]: item for item in dataset["cases"]
+        if item["preset"] == item["mechanism"] == "standard"
+    }
+
+
+def render_cached_case(city_key: str, cached: dict, out_dir: Path) -> None:
+    city = CITY_FACTORIES[city_key]()
+    city.budget_max = cached["budget"]
+    evaluator = MetroEvaluator(city)
+    networks = []
+    methods = {method["id"]: method for method in cached["methods"]}
+    for method_key in ("mst", "memetic"):
+        item = methods[method_key]
+        network = MetroNetwork([MetroLine(line["id"], line["stations"], line["loop"]) for line in item["lines"]])
+        result = evaluator.evaluate(network, failure_station=cached["failure_station"])
+        if abs(result.objective - item["metrics"]["obj"]) > 5.1e-5:
+            raise ValueError("Release dataset is stale; regenerate study_results.json first.")
+        networks.extend((network, result))
+    render_comparison_svg(city, *networks, methods["memetic"]["history"],
+                          out_dir / f"exp3_{city_key}_comparison.svg")
+
+
+def summary_rows(case: dict) -> list:
+    return [
+        {"id": method["id"], "alg": method["name"], **method["metrics"],
+         "time_sec": method["time_sec"], "evaluations": method["evaluations"]}
+        for method in case["methods"]
+    ]
+
+
+def run_exp3_cities(dataset: dict, seeds: list[int], out_dir: Path) -> tuple[dict, dict]:
+    standard = standard_cases(dataset)
+    current, repeated = {}, {}
+    metrics = ("obj", "commute_min", "served_pct", "hub_fail_pct", "time_sec", "evaluations")
+    for key, cached in standard.items():
+        render_cached_case(key, cached, out_dir)
+        current[key] = summary_rows(cached)
+        config = StudyConfig(**cached["config"])
+        trials = {}
+        for seed in seeds:
+            if seed == config.seed:
+                case = cached
+            else:
+                settings = replace(config, seed=seed)
+                case = export_study(key, settings, *run_study(key, settings, cached["budget"]))
+            trials[str(seed)] = summary_rows(case)
+            print(f"  {key} seed={seed}", flush=True)
+        statistics = {}
+        for index, method in enumerate(current[key]):
+            observations = [trial[index] for trial in trials.values()]
+            statistics[method["id"]] = {
+                field: {"mean": round(mean(row[field] for row in observations), 4),
+                        "sd": round(stdev(row[field] for row in observations), 4) if len(observations) > 1 else None}
+                for field in metrics
             }
-        )
+        repeated[key] = {"case": cached["city_name"], "settings": asdict(config),
+                         "failure_station": cached["stations"][cached["failure_station"]]["name"],
+                         "trials": trials, "summary": statistics}
+    return current, repeated
 
-    render_ablation_svg(curves, div_no_imm, div_with_imm, os.path.join(out_dir, "exp4_ablation.svg"))
-    return ablation_rows
+
+def run_exp4_ablation(out_dir: Path, config: StudyConfig) -> dict:
+    city = create_hangzhou_lite_city()
+    evaluator = MetroEvaluator(city)
+    mst = fit_to_limits(build_mst_baseline(city, config.lines), evaluator)
+    greedy = fit_to_limits(build_greedy_demand_baseline(city, config.lines), evaluator)
+    aco, _, _ = run_aco_metro(
+        city, evaluator, num_lines=config.lines, num_ants=config.ants, iterations=config.iterations, seed=config.seed
+    )
+    seeds = [mst, greedy, aco]
+    names = ("纯 GA", "GA + SA", "GA + SA + 成环", "GA + SA + 成环 + 免疫")
+    colors = ("#637780", "#166579", "#a86f0c", "#1d4679")
+    results = []
+    curves = []
+    histories = []
+    for index, name in enumerate(names):
+        run = run_memetic_metro(
+            city, evaluator, seeds, pop_size=config.population, generations=config.generations,
+            sa_steps=config.sa_steps, use_sa=index >= 1, use_loop_op=index >= 2,
+            use_immune=index == 3, two_stage_resilience=False, seed=config.seed,
+        )
+        result = {"variant": name, **export_metrics(run.best_net, run.best_eval, evaluator),
+                  "final_diversity": round(run.diversity_history[-1][1], 4)}
+        results.append(result)
+        curves.append((name, colors[index], run.history))
+        histories.append(run.diversity_history)
+        print(f"  {name}: J={result['obj']:.4f}, diversity={result['final_diversity']:.4f}", flush=True)
+    render_ablation_svg(curves, histories[2], histories[3], out_dir / "exp4_ablation.svg")
+    return {"seed": config.seed, "generations": config.generations, "population": config.population,
+            "resilience_reorder": False, "rows": results}
+
+
+def render_report(data: dict) -> str:
+    exact = data["exp2_bnb"]["exact_oracle"]
+    lines = [
+        "# Mini Metro 实验与展示结果", "",
+        "本页由实验脚本生成。双城样例表和离线实验室取自同一批标准预算数据。",
+        "原始报告记录了项目设计，正式展示数值以本页及 [原始实验 JSON](../code/outputs/benchmark_results.json) 为准。", "",
+        "## 实验一  最短路交叉验证", "",
+        "| 站点 | 分层节点 | Dijkstra (ms) | Floyd (ms) | 最大绝对误差 |",
+        "| ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for row in data["exp1_complexity"]:
+        lines.append(f"| {row['n']} | {row['expanded']} | {row['dijkstra_ms']:.2f} | {row['floyd_ms']:.2f} | {row['max_error']:.2e} |")
+    lines += ["", "可达性逐对一致。耗时来自单机运行，规模结论应结合复杂度分析。 [复杂度图](../code/outputs/exp1_complexity.svg)", "",
+              "## 实验二  微型精确校验与限时受限搜索", "",
+              f"N=4，至多两条无重复站点的开链。B&B 与独立穷举均得 **{exact['oracle_obj']:.4f}**，穷举中有 {exact['oracle_feasible_networks']} 种可行线路编码。", "",
+              "N=6–9 使用候选裁剪和 2.5 秒预算。B&B 表中的目标值为搜索所得最好记录。ACO 和 Memetic 的可用拓扑与受限 B&B 有差异。", "",
+              "| 站点 | B&B 最好值 | 超时 | 展开节点 | 剪枝计数 | ACO | IM-SA-MA |",
+              "| ---: | ---: | --- | ---: | ---: | ---: | ---: |"]
+    for row in data["exp2_bnb"]["restricted"]:
+        timeout = "是" if row["bnb_timeout"] else "否"
+        lines.append(f"| {row['n']} | {row['bnb_obj']:.2f} | {timeout} | {row['bnb_nodes']} | {row['bnb_pruned']} | {row['aco_obj']:.2f} | {row['memetic_obj']:.2f} |")
+    lines += ["", "## 实验三  双城比较", "",
+              "地铁需求覆盖率按更快的地铁 OD 需求计。每城各方案接受同一个参考站关闭测试。试验记录了评价次数与耗时，GA 和 IM-SA-MA 的局部搜索开销有差异。", ""]
+    for city_key, rows in data["exp3_cities"].items():
+        statistics = data["exp3_repeated"][city_key]
+        lines += [f"### {statistics['case']}", "",
+                  f"离线样例种子 {statistics['settings']['seed']}，演化 {statistics['settings']['generations']} 代，关闭参考站「{statistics['failure_station']}」。",
+                  "", "| 方法 | J(G) | 通勤 (min) | 需求覆盖率 | 造价 | 隧道 | 关站后增幅 | 评价次数 |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        for row in rows:
+            lines.append(f"| {row['alg']} | {row['obj']:.2f} | {row['commute_min']:.2f} | {row['served_pct']:.1f}% | {row['cost']:.1f} | {row['tunnels']} | {row['hub_fail_pct']:+.1f}% | {row['evaluations']} |")
+        best = min(rows, key=lambda row: row["obj"])
+        lines += ["", f"该样例中 **{best['alg']}** 的 J(G) 最低。 [线网对比 SVG](../code/outputs/exp3_{city_key}_comparison.svg)", "",
+                  "种子 " + "、".join(statistics["trials"]) + " 的重复运行统计如下。",
+                  "", "| 方法 | J(G) 均值 | J(G) 样本标准差 | 覆盖率均值 (%) | 关站增幅均值 (%) |",
+                  "| --- | ---: | ---: | ---: | ---: |"]
+        for row in rows:
+            stat = statistics["summary"][row["id"]]
+            sd = stat["obj"]["sd"]
+            spread = "—" if sd is None else f"{sd:.2f}"
+            lines.append(f"| {row['alg']} | {stat['obj']['mean']:.2f} | {spread} | {stat['served_pct']['mean']:.1f} | {stat['hub_fail_pct']['mean']:.1f} |")
+        lines.append("")
+    ablation = data["exp4_ablation"]
+    lines += ["## 实验四  分步消融", "",
+              f"杭州，种子 {ablation['seed']}，{ablation['generations']} 代。四组固定关闭抗毁重排，后两组只改变免疫抑制。",
+              "", "| 变体 | J(G) | 通勤 (min) | 需求覆盖率 | 环线 | 末代 Jaccard 距离 |",
+              "| --- | ---: | ---: | ---: | ---: | ---: |"]
+    for row in ablation["rows"]:
+        lines.append(f"| {row['variant']} | {row['obj']:.2f} | {row['commute_min']:.2f} | {row['served_pct']:.1f}% | {row['loops']} | {row['final_diversity']:.3f} |")
+    lines += ["", "这些差异来自当前种子的观测。展示时结合目标值与多样性的方向，解释探索与利用的取舍。 [消融与多样性图](../code/outputs/exp4_ablation.svg)", ""]
+    return "\n".join(lines)
 
 
 def main() -> None:
-    out_dir = os.path.join(CODE_DIR, "outputs")
-    pre_dir = os.path.abspath(os.path.join(CODE_DIR, "..", "pre"))
-    os.makedirs(out_dir, exist_ok=True)
-    os.makedirs(pre_dir, exist_ok=True)
-
-    t_all = time.perf_counter()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seeds", type=int, nargs="+", default=[42, 7, 19, 73, 101])
+    parser.add_argument("--out", type=Path, default=OUT_DIR)
+    parser.add_argument("--report", type=Path, default=REPORT_PATH)
+    args = parser.parse_args()
+    seeds = list(dict.fromkeys(args.seeds))
+    args.out.mkdir(parents=True, exist_ok=True)
+    dataset = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    print("EXP 1: shortest paths", flush=True)
+    complexity = run_exp1_complexity(args.out)
+    print("EXP 2: branch and bound", flush=True)
+    search = run_exp2_search()
+    print("EXP 3: two-city comparisons", flush=True)
+    city_rows, repeated = run_exp3_cities(dataset, seeds, args.out)
+    print("EXP 4: ablation", flush=True)
+    ablation = run_exp4_ablation(args.out, StudyConfig(**standard_cases(dataset)["hangzhou"]["config"]))
     results = {
-        "exp1_complexity": run_exp1_complexity(out_dir),
-        "exp2_bnb": run_exp2_exact_bnb(),
-        "exp3_cities": run_exp3_cities(out_dir, pre_dir),
-        "exp4_ablation": run_exp4_ablation(out_dir),
+        "python": platform.python_version(), "seeds": seeds,
+        "exp1_complexity": complexity, "exp2_bnb": search, "exp3_cities": city_rows,
+        "exp3_repeated": repeated, "exp4_ablation": ablation,
     }
-    with open(os.path.join(out_dir, "benchmark_results.json"), "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=2)
-
-    print(f"\nAll 4 benchmarks completed in {time.perf_counter() - t_all:.1f}s!")
-    print(f"Charts & JSON saved to : {out_dir}")
-    print(f"Presentation Demo HTML : {os.path.join(pre_dir, 'mini_metro_demo.html')}")
+    write_file(args.out / "benchmark_results.json", json.dumps(results, ensure_ascii=False, indent=2) + "\n")
+    write_file(args.report, render_report(results))
+    print(f"Saved {args.out / 'benchmark_results.json'} and {args.report}")
 
 
 if __name__ == "__main__":

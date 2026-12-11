@@ -16,6 +16,7 @@ CODE_DIR = Path(__file__).resolve().parent
 DATA_PATH = CODE_DIR / "outputs" / "study_results.json"
 PAGE_PATH = CODE_DIR.parent / "pre" / "index.html"
 WEB_DIR = CODE_DIR / "web"
+ABSTRACT_CASE_PATH = CODE_DIR / "data" / "hangzhou_abstract.json"
 PRESETS = {"tight": 0.8, "standard": 1.0, "expanded": 1.2}
 
 
@@ -57,8 +58,14 @@ def generate_data() -> None:
     print(DATA_PATH)
 
 
-def build_page() -> None:
+def load_page_data() -> dict:
     dataset = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    dataset["examples"] = [json.loads(ABSTRACT_CASE_PATH.read_text(encoding="utf-8"))]
+    return dataset
+
+
+def build_page() -> None:
+    dataset = load_page_data()
     template = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     css = (WEB_DIR / "style.css").read_text(encoding="utf-8")
     js = (WEB_DIR / "app.js").read_text(encoding="utf-8")

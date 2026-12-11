@@ -8,7 +8,9 @@ Includes:
   4. create_synthetic_city(n)     — arbitrary N stations for Dijkstra vs Floyd complexity scaling
 """
 from dataclasses import dataclass
+import json
 import math
+from pathlib import Path
 import random
 from typing import List, Tuple
 
@@ -55,6 +57,7 @@ class City:
         budget_max: float = 480.0,
         max_tunnels: int = 5,
         river_cost_mult: float = 2.2,
+        geography: dict | None = None,
     ):
         self.name = name
         self.stations = stations
@@ -63,6 +66,7 @@ class City:
         self.budget_max = budget_max
         self.max_tunnels = max_tunnels
         self.river_cost_mult = river_cost_mult
+        self.geography = geography
 
         # Lec.6 Space-Time Tradeoff: precompute pairwise distances, river crossings & build costs
         self.dist: List[List[float]] = [[0.0] * self.n for _ in range(self.n)]
@@ -137,57 +141,74 @@ class City:
 
 
 def create_hangzhou_lite_city() -> City:
-    """28-station stylized Hangzhou map with Qiantang River."""
-    river = [
-        (0.0, 26.0),
-        (16.0, 28.0),
-        (32.0, 33.0),
-        (48.0, 38.0),
-        (64.0, 44.0),
-        (80.0, 52.0),
-        (100.0, 62.0),
-    ]
+    """Place the 28 simulated demand nodes at their WGS84 reference stations."""
+    path = Path(__file__).resolve().parents[1] / "data" / "hangzhou.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    anchors = {point["name"]: (point["lon"], point["lat"]) for point in data["stations"]}
+    west = min(lon for lon, _ in anchors.values()) - 0.018
+    east = max(lon for lon, _ in anchors.values()) + 0.018
+    south = min(lat for _, lat in anchors.values()) - 0.017
+    north = max(lat for _, lat in anchors.values()) + 0.017
+    longitude_scale = math.cos(math.radians((south + north) / 2))
+    scale = 100 / ((east - west) * longitude_scale)
+
+    def project(lon: float, lat: float) -> Tuple[float, float]:
+        return (lon - west) * longitude_scale * scale, (lat - south) * scale
+
     raw = [
-        ("紫金港", 18, 82, "square", 8.5, 6.5, 0),
-        ("三墩", 10, 88, "circle", 9.0, 2.5, 0),
-        ("未来科技城", 8, 66, "square", 7.0, 9.0, 0),
-        ("西溪", 22, 68, "circle", 7.5, 4.5, 0),
-        ("古荡", 30, 72, "circle", 8.0, 5.0, 0),
-        ("良渚", 28, 92, "circle", 8.5, 2.0, 0),
-        ("武林广场", 44, 68, "star", 6.0, 12.0, 0),
-        ("黄龙", 36, 60, "triangle", 5.5, 9.5, 0),
-        ("西湖文化", 48, 77, "triangle", 7.0, 8.0, 0),
-        ("拱宸桥", 44, 88, "circle", 8.5, 3.5, 0),
-        ("凤起路", 45, 58, "triangle", 6.0, 10.5, 0),
-        ("龙翔桥", 40, 50, "star", 5.5, 11.0, 0),
-        ("城站", 50, 48, "star", 6.5, 9.0, 0),
-        ("杭州东站", 64, 74, "star", 7.5, 11.5, 0),
-        ("丁桥", 62, 90, "circle", 9.0, 2.5, 0),
-        ("钱江新城", 60, 55, "triangle", 5.0, 12.0, 0),
-        ("九堡", 76, 76, "circle", 8.0, 4.0, 0),
-        ("下沙高教", 90, 74, "square", 9.0, 7.0, 0),
-        ("下沙金沙", 82, 63, "circle", 7.5, 4.5, 0),
-        ("之江", 22, 42, "circle", 8.0, 3.0, 0),
-        ("滨江高新", 44, 26, "square", 6.5, 11.5, 1),
-        ("江南大道", 54, 30, "triangle", 6.0, 10.0, 1),
-        ("奥体中心", 66, 36, "star", 6.5, 10.5, 1),
-        ("钱江世纪城", 75, 41, "triangle", 6.5, 9.5, 1),
-        ("浦沿", 35, 15, "circle", 9.0, 3.0, 1),
-        ("湘湖", 56, 14, "circle", 8.5, 3.5, 1),
-        ("萧山市心", 74, 22, "triangle", 8.5, 7.5, 1),
-        ("萧山科技", 90, 36, "square", 7.0, 6.5, 1),
+        ("紫金港", "square", 8.5, 6.5, 0),
+        ("三墩", "circle", 9.0, 2.5, 0),
+        ("未来科技城", "square", 7.0, 9.0, 0),
+        ("西溪", "circle", 7.5, 4.5, 0),
+        ("古荡", "circle", 8.0, 5.0, 0),
+        ("良渚", "circle", 8.5, 2.0, 0),
+        ("武林广场", "star", 6.0, 12.0, 0),
+        ("黄龙", "triangle", 5.5, 9.5, 0),
+        ("西湖文化", "triangle", 7.0, 8.0, 0),
+        ("拱宸桥", "circle", 8.5, 3.5, 0),
+        ("凤起路", "triangle", 6.0, 10.5, 0),
+        ("龙翔桥", "star", 5.5, 11.0, 0),
+        ("城站", "star", 6.5, 9.0, 0),
+        ("杭州东站", "star", 7.5, 11.5, 0),
+        ("丁桥", "circle", 9.0, 2.5, 0),
+        ("钱江新城", "triangle", 5.0, 12.0, 0),
+        ("九堡", "circle", 8.0, 4.0, 0),
+        ("下沙高教", "square", 9.0, 7.0, 0),
+        ("下沙金沙", "circle", 7.5, 4.5, 0),
+        ("之江", "circle", 8.0, 3.0, 0),
+        ("滨江高新", "square", 6.5, 11.5, 1),
+        ("江南大道", "triangle", 6.0, 10.0, 1),
+        ("奥体中心", "star", 6.5, 10.5, 1),
+        ("钱江世纪城", "triangle", 6.5, 9.5, 1),
+        ("浦沿", "circle", 9.0, 3.0, 1),
+        ("湘湖", "circle", 8.5, 3.5, 1),
+        ("萧山市心", "triangle", 8.5, 7.5, 1),
+        ("萧山科技", "square", 7.0, 6.5, 1),
     ]
     stations = [
-        Station(i, name, float(x), float(y), stype, float(pop), float(jobs), side)
-        for i, (name, x, y, stype, pop, jobs, side) in enumerate(raw)
+        Station(i, name, *project(*anchors[name]), stype, pop, jobs, side)
+        for i, (name, stype, pop, jobs, side) in enumerate(raw)
     ]
+    lake = data["lake"]
+    geography = {
+        "extent": (100, (north - south) * scale),
+        "lake": {
+            "name": lake["name"],
+            "label": project(*lake["position"]),
+            "polygons": [
+                [[project(*point) for point in ring] for ring in polygon]
+                for polygon in lake["polygons"]
+            ],
+        },
+    }
     return City(
         name="Hangzhou-Lite (钱塘江 28 站)",
         stations=stations,
-        river_polyline=river,
+        river_polyline=[project(*point) for point in data["river"]],
         budget_max=480.0,
         max_tunnels=5,
         river_cost_mult=2.2,
+        geography=geography,
     )
 
 

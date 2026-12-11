@@ -197,6 +197,7 @@ def export_study(
         "failure_station": failure_station,
         "config": asdict(config),
         "river": city.river_polyline,
+        "geography": city.geography,
         "stations": [
             {"id": station.id, "name": station.name, "x": station.x, "y": station.y, "type": station.stype}
             for station in city.stations

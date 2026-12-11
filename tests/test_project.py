@@ -53,6 +53,21 @@ class RoutingTests(unittest.TestCase):
         result = self.ev.evaluate(network, failure_station=1)
         self.assertGreater(result.resilience_degradation, 0)
 
+    def test_hangzhou_reference_geography(self):
+        city = create_hangzhou_lite_city()
+        stops = {station.name: station for station in city.stations}
+        lake = city.geography["lake"]
+        lx, ly = lake["label"]
+        self.assertEqual(len(stops), 28)
+        self.assertEqual(lake["name"], "西湖")
+        self.assertGreater(len(lake["polygons"][0][0]), 20)
+        self.assertLess(stops["西溪"].x, lx)
+        self.assertLess(lx, stops["龙翔桥"].x)
+        self.assertLess(ly, stops["武林广场"].y)
+        self.assertLess(stops["武林广场"].x, stops["杭州东站"].x)
+        self.assertLess(stops["下沙金沙"].x, stops["下沙高教"].x)
+        self.assertTrue(city.crosses_river[stops["钱江新城"].id][stops["奥体中心"].id])
+
 
 class SolverTests(unittest.TestCase):
     def test_every_aco_candidate_survives_final_geometry_check(self):

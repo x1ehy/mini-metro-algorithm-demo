@@ -11,11 +11,11 @@ sys.path.insert(0, str(CODE_DIR))
 
 from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
 from core.study import CITY_FACTORIES
-from lab import DATA_PATH, PAGE_PATH
+from lab import DATA_PATH, PAGE_PATH, load_page_data
 
 
 def main() -> None:
-    study = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    study = load_page_data()
     benchmark = json.loads((DATA_PATH.parent / "benchmark_results.json").read_text(encoding="utf-8"))
     page = PAGE_PATH.read_text(encoding="utf-8")
     embedded = re.search(r'<script id="dataset" type="application/json">(.*?)</script>', page, re.S)
@@ -27,6 +27,13 @@ def main() -> None:
         city = CITY_FACTORIES[case["city"]]()
         city.budget_max = case["budget"]
         evaluator = MetroEvaluator(city)
+        assert len(case["stations"]) == city.n
+        for anchor, station in zip(case["stations"], city.stations, strict=True):
+            assert (anchor["id"], anchor["name"], anchor["x"], anchor["y"]) == (
+                station.id, station.name, station.x, station.y
+            ), "Map coordinates are stale"
+        assert case["geography"] == json.loads(json.dumps(city.geography)), "Map geography is stale"
+        assert case["river"] == json.loads(json.dumps(city.river_polyline)), "River geometry is stale"
         outage = case["failure_station"]
         outages.setdefault(case["city"], set()).add(outage)
         for method in case["methods"]:
@@ -50,9 +57,13 @@ def main() -> None:
                 assert row["time_sec"] == method["time_sec"]
 
     assert all(len(stations) == 1 for stations in outages.values()), "Use the same outage across budget presets"
+    formal_cities = {case["city"] for case in study["cases"]}
+    for example in study["examples"]:
+        assert example["archived_from"] and example["city"] not in formal_cities
+        assert len(example["stations"]) == 28 and len(example["methods"]) == 5
     for path in DATA_PATH.parent.glob("*.svg"):
         assert ElementTree.parse(path).getroot().tag.endswith("}svg"), path
-    print(f"Verified {reviewed} networks, {len(study['cases'])} cases, embedded data and backup SVGs.")
+    print(f"Verified {reviewed} networks, {len(study['cases'])} cases, archived example and backup SVGs.")
 
 
 if __name__ == "__main__":

@@ -11,29 +11,29 @@
     {
       "n": 16,
       "expanded": 38,
-      "dijkstra_ms": 0.4585,
-      "floyd_ms": 0.8852,
+      "dijkstra_ms": 0.4217,
+      "floyd_ms": 0.8085,
       "max_error": 1.4210854715202004e-14
     },
     {
       "n": 28,
       "expanded": 59,
-      "dijkstra_ms": 1.1475,
-      "floyd_ms": 1.907,
+      "dijkstra_ms": 1.0407,
+      "floyd_ms": 1.8144,
       "max_error": 1.4210854715202004e-14
     },
     {
       "n": 42,
       "expanded": 90,
-      "dijkstra_ms": 2.9877,
-      "floyd_ms": 8.3603,
+      "dijkstra_ms": 2.4721,
+      "floyd_ms": 7.2607,
       "max_error": 5.684341886080802e-14
     },
     {
       "n": 56,
       "expanded": 112,
-      "dijkstra_ms": 3.5508,
-      "floyd_ms": 10.6624,
+      "dijkstra_ms": 3.3011,
+      "floyd_ms": 9.8677,
       "max_error": 2.842170943040401e-14
     }
   ],
@@ -53,7 +53,7 @@
         "bnb_obj": 35.5116,
         "bnb_nodes": 10522,
         "bnb_pruned": 16455,
-        "bnb_time_ms": 713.15,
+        "bnb_time_ms": 658.08,
         "bnb_timeout": false,
         "aco_obj": 35.5116,
         "memetic_obj": 35.5116
@@ -61,9 +61,9 @@
       {
         "n": 7,
         "bnb_obj": 41.971,
-        "bnb_nodes": 19171,
-        "bnb_pruned": 34342,
-        "bnb_time_ms": 2500.64,
+        "bnb_nodes": 28264,
+        "bnb_pruned": 51681,
+        "bnb_time_ms": 2500.08,
         "bnb_timeout": true,
         "aco_obj": 43.2958,
         "memetic_obj": 42.1713
@@ -71,9 +71,9 @@
       {
         "n": 8,
         "bnb_obj": 41.5559,
-        "bnb_nodes": 5370,
-        "bnb_pruned": 11207,
-        "bnb_time_ms": 2501.42,
+        "bnb_nodes": 27607,
+        "bnb_pruned": 57226,
+        "bnb_time_ms": 2500.02,
         "bnb_timeout": true,
         "aco_obj": 42.4327,
         "memetic_obj": 41.0963
@@ -81,9 +81,9 @@
       {
         "n": 9,
         "bnb_obj": 42.3735,
-        "bnb_nodes": 3961,
-        "bnb_pruned": 7543,
-        "bnb_time_ms": 2500.33,
+        "bnb_nodes": 20763,
+        "bnb_pruned": 36942,
+        "bnb_time_ms": 2500.08,
         "bnb_timeout": true,
         "aco_obj": 43.07,
         "memetic_obj": 42.6321
@@ -96,97 +96,97 @@
       {
         "id": "mst",
         "alg": "Kruskal MST",
-        "obj": 53.9738,
-        "commute_min": 45.517,
-        "served_pct": 64.134,
-        "cost": 302.5227,
-        "tunnels": 1,
+        "obj": 62.3078,
+        "commute_min": 30.7865,
+        "served_pct": 80.7864,
+        "cost": 271.874,
+        "tunnels": 2,
         "loops": 0,
         "overloaded_hubs": 1,
-        "max_edge_load": 1.6447,
-        "congestion_penalty": 8.4568,
+        "max_edge_load": 2.2429,
+        "congestion_penalty": 31.5212,
         "angle_penalty": 0.0,
         "budget_penalty": 0.0,
         "feasible": true,
-        "hub_fail_pct": 38.9948,
-        "time_sec": 0.007,
+        "hub_fail_pct": 61.4651,
+        "time_sec": 0.011,
         "evaluations": 1
       },
       {
         "id": "greedy",
         "alg": "需求贪心",
-        "obj": 60.2209,
-        "commute_min": 59.6601,
-        "served_pct": 37.8372,
-        "cost": 355.3078,
-        "tunnels": 0,
+        "obj": 52.364,
+        "commute_min": 40.2202,
+        "served_pct": 65.8589,
+        "cost": 272.7878,
+        "tunnels": 1,
         "loops": 0,
         "overloaded_hubs": 0,
-        "max_edge_load": 0.9952,
-        "congestion_penalty": 0.5607,
+        "max_edge_load": 1.8295,
+        "congestion_penalty": 12.1438,
         "angle_penalty": 0.0,
         "budget_penalty": 0.0,
         "feasible": true,
-        "hub_fail_pct": 4.3778,
-        "time_sec": 0.012,
+        "hub_fail_pct": 25.2659,
+        "time_sec": 0.02,
         "evaluations": 1
       },
       {
         "id": "aco",
         "alg": "拥堵反反馈 ACO",
-        "obj": 45.6753,
-        "commute_min": 40.2088,
-        "served_pct": 79.8724,
-        "cost": 476.2871,
-        "tunnels": 2,
-        "loops": 0,
-        "overloaded_hubs": 1,
-        "max_edge_load": 1.4828,
-        "congestion_penalty": 4.9518,
-        "angle_penalty": 0.5147,
+        "obj": 31.9019,
+        "commute_min": 29.2946,
+        "served_pct": 83.7,
+        "cost": 472.5572,
+        "tunnels": 4,
+        "loops": 2,
+        "overloaded_hubs": 0,
+        "max_edge_load": 1.5327,
+        "congestion_penalty": 2.6073,
+        "angle_penalty": 0.0,
         "budget_penalty": 0.0,
         "feasible": true,
-        "hub_fail_pct": 12.7808,
-        "time_sec": 6.103,
+        "hub_fail_pct": 17.3772,
+        "time_sec": 8.764,
         "evaluations": 640
       },
       {
         "id": "ga",
         "alg": "纯 GA",
-        "obj": 37.3196,
-        "commute_min": 32.2457,
-        "served_pct": 91.7452,
-        "cost": 479.5515,
-        "tunnels": 2,
+        "obj": 24.7903,
+        "commute_min": 23.1387,
+        "served_pct": 99.7465,
+        "cost": 478.5993,
+        "tunnels": 4,
         "loops": 0,
         "overloaded_hubs": 0,
-        "max_edge_load": 1.6429,
-        "congestion_penalty": 4.8863,
-        "angle_penalty": 0.1876,
+        "max_edge_load": 1.2822,
+        "congestion_penalty": 1.6517,
+        "angle_penalty": 0.0,
         "budget_penalty": 0.0,
         "feasible": true,
-        "hub_fail_pct": 11.6539,
-        "time_sec": 8.605,
+        "hub_fail_pct": 14.2988,
+        "time_sec": 11.342,
         "evaluations": 900
       },
       {
         "id": "memetic",
         "alg": "IM-SA-MA",
-        "obj": 39.1609,
-        "commute_min": 37.1791,
-        "served_pct": 82.8973,
-        "cost": 478.6888,
-        "tunnels": 2,
-        "loops": 0,
-        "overloaded_hubs": 1,
-        "max_edge_load": 1.3431,
-        "congestion_penalty": 1.9818,
+        "obj": 23.3679,
+        "commute_min": 22.6735,
+        "served_pct": 99.7465,
+        "cost": 479.3707,
+        "tunnels": 4,
+        "loops": 1,
+        "overloaded_hubs": 0,
+        "max_edge_load": 1.0005,
+        "congestion_penalty": 0.6944,
         "angle_penalty": 0.0,
         "budget_penalty": 0.0,
         "feasible": true,
-        "hub_fail_pct": 8.5779,
-        "time_sec": 34.153,
-        "evaluations": 3757
+        "hub_fail_pct": 16.762,
+        "time_sec": 45.604,
+        "evaluations": 3855
       }
     ],
     "twin_river": [
@@ -206,7 +206,7 @@
         "budget_penalty": 0.0,
         "feasible": true,
         "hub_fail_pct": 32.6848,
-        "time_sec": 0.002,
+        "time_sec": 0.006,
         "evaluations": 1
       },
       {
@@ -225,7 +225,7 @@
         "budget_penalty": 0.0,
         "feasible": true,
         "hub_fail_pct": 5.6542,
-        "time_sec": 0.002,
+        "time_sec": 0.008,
         "evaluations": 1
       },
       {
@@ -244,7 +244,7 @@
         "budget_penalty": 0.0,
         "feasible": true,
         "hub_fail_pct": 9.8382,
-        "time_sec": 0.777,
+        "time_sec": 3.371,
         "evaluations": 640
       },
       {
@@ -263,7 +263,7 @@
         "budget_penalty": 0.0,
         "feasible": true,
         "hub_fail_pct": 8.4705,
-        "time_sec": 1.257,
+        "time_sec": 5.802,
         "evaluations": 900
       },
       {
@@ -282,7 +282,7 @@
         "budget_penalty": 0.0,
         "feasible": true,
         "hub_fail_pct": 8.8882,
-        "time_sec": 7.041,
+        "time_sec": 23.977,
         "evaluations": 3897
       }
     ]
@@ -308,509 +308,509 @@
           {
             "id": "mst",
             "alg": "Kruskal MST",
-            "obj": 53.9738,
-            "commute_min": 45.517,
-            "served_pct": 64.134,
-            "cost": 302.5227,
-            "tunnels": 1,
+            "obj": 62.3078,
+            "commute_min": 30.7865,
+            "served_pct": 80.7864,
+            "cost": 271.874,
+            "tunnels": 2,
             "loops": 0,
             "overloaded_hubs": 1,
-            "max_edge_load": 1.6447,
-            "congestion_penalty": 8.4568,
+            "max_edge_load": 2.2429,
+            "congestion_penalty": 31.5212,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 38.9948,
-            "time_sec": 0.007,
+            "hub_fail_pct": 61.4651,
+            "time_sec": 0.011,
             "evaluations": 1
           },
           {
             "id": "greedy",
             "alg": "需求贪心",
-            "obj": 60.2209,
-            "commute_min": 59.6601,
-            "served_pct": 37.8372,
-            "cost": 355.3078,
-            "tunnels": 0,
+            "obj": 52.364,
+            "commute_min": 40.2202,
+            "served_pct": 65.8589,
+            "cost": 272.7878,
+            "tunnels": 1,
             "loops": 0,
             "overloaded_hubs": 0,
-            "max_edge_load": 0.9952,
-            "congestion_penalty": 0.5607,
+            "max_edge_load": 1.8295,
+            "congestion_penalty": 12.1438,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 4.3778,
-            "time_sec": 0.012,
+            "hub_fail_pct": 25.2659,
+            "time_sec": 0.02,
             "evaluations": 1
           },
           {
             "id": "aco",
             "alg": "拥堵反反馈 ACO",
-            "obj": 45.6753,
-            "commute_min": 40.2088,
-            "served_pct": 79.8724,
-            "cost": 476.2871,
-            "tunnels": 2,
-            "loops": 0,
-            "overloaded_hubs": 1,
-            "max_edge_load": 1.4828,
-            "congestion_penalty": 4.9518,
-            "angle_penalty": 0.5147,
+            "obj": 31.9019,
+            "commute_min": 29.2946,
+            "served_pct": 83.7,
+            "cost": 472.5572,
+            "tunnels": 4,
+            "loops": 2,
+            "overloaded_hubs": 0,
+            "max_edge_load": 1.5327,
+            "congestion_penalty": 2.6073,
+            "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 12.7808,
-            "time_sec": 6.103,
+            "hub_fail_pct": 17.3772,
+            "time_sec": 8.764,
             "evaluations": 640
           },
           {
             "id": "ga",
             "alg": "纯 GA",
-            "obj": 37.3196,
-            "commute_min": 32.2457,
-            "served_pct": 91.7452,
-            "cost": 479.5515,
-            "tunnels": 2,
+            "obj": 24.7903,
+            "commute_min": 23.1387,
+            "served_pct": 99.7465,
+            "cost": 478.5993,
+            "tunnels": 4,
             "loops": 0,
             "overloaded_hubs": 0,
-            "max_edge_load": 1.6429,
-            "congestion_penalty": 4.8863,
-            "angle_penalty": 0.1876,
+            "max_edge_load": 1.2822,
+            "congestion_penalty": 1.6517,
+            "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 11.6539,
-            "time_sec": 8.605,
+            "hub_fail_pct": 14.2988,
+            "time_sec": 11.342,
             "evaluations": 900
           },
           {
             "id": "memetic",
             "alg": "IM-SA-MA",
-            "obj": 39.1609,
-            "commute_min": 37.1791,
-            "served_pct": 82.8973,
-            "cost": 478.6888,
-            "tunnels": 2,
-            "loops": 0,
-            "overloaded_hubs": 1,
-            "max_edge_load": 1.3431,
-            "congestion_penalty": 1.9818,
+            "obj": 23.3679,
+            "commute_min": 22.6735,
+            "served_pct": 99.7465,
+            "cost": 479.3707,
+            "tunnels": 4,
+            "loops": 1,
+            "overloaded_hubs": 0,
+            "max_edge_load": 1.0005,
+            "congestion_penalty": 0.6944,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 8.5779,
-            "time_sec": 34.153,
-            "evaluations": 3757
+            "hub_fail_pct": 16.762,
+            "time_sec": 45.604,
+            "evaluations": 3855
           }
         ],
         "7": [
           {
             "id": "mst",
             "alg": "Kruskal MST",
-            "obj": 53.9738,
-            "commute_min": 45.517,
-            "served_pct": 64.134,
-            "cost": 302.5227,
-            "tunnels": 1,
+            "obj": 62.3078,
+            "commute_min": 30.7865,
+            "served_pct": 80.7864,
+            "cost": 271.874,
+            "tunnels": 2,
             "loops": 0,
             "overloaded_hubs": 1,
-            "max_edge_load": 1.6447,
-            "congestion_penalty": 8.4568,
+            "max_edge_load": 2.2429,
+            "congestion_penalty": 31.5212,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 38.9948,
-            "time_sec": 0.009,
+            "hub_fail_pct": 61.4651,
+            "time_sec": 0.002,
             "evaluations": 1
           },
           {
             "id": "greedy",
             "alg": "需求贪心",
-            "obj": 60.2209,
-            "commute_min": 59.6601,
-            "served_pct": 37.8372,
-            "cost": 355.3078,
-            "tunnels": 0,
+            "obj": 52.364,
+            "commute_min": 40.2202,
+            "served_pct": 65.8589,
+            "cost": 272.7878,
+            "tunnels": 1,
             "loops": 0,
             "overloaded_hubs": 0,
-            "max_edge_load": 0.9952,
-            "congestion_penalty": 0.5607,
+            "max_edge_load": 1.8295,
+            "congestion_penalty": 12.1438,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 4.3778,
-            "time_sec": 0.015,
+            "hub_fail_pct": 25.2659,
+            "time_sec": 0.003,
             "evaluations": 1
           },
           {
             "id": "aco",
             "alg": "拥堵反反馈 ACO",
-            "obj": 43.7666,
-            "commute_min": 42.7073,
-            "served_pct": 73.9213,
-            "cost": 478.1387,
-            "tunnels": 2,
-            "loops": 0,
+            "obj": 33.4176,
+            "commute_min": 29.5527,
+            "served_pct": 87.452,
+            "cost": 479.1475,
+            "tunnels": 3,
+            "loops": 2,
             "overloaded_hubs": 0,
-            "max_edge_load": 1.0886,
-            "congestion_penalty": 1.0593,
+            "max_edge_load": 1.4257,
+            "congestion_penalty": 3.8649,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 10.3093,
-            "time_sec": 6.293,
+            "hub_fail_pct": 15.2492,
+            "time_sec": 1.739,
             "evaluations": 640
           },
           {
             "id": "ga",
             "alg": "纯 GA",
-            "obj": 41.9848,
-            "commute_min": 41.0418,
-            "served_pct": 74.9947,
-            "cost": 474.4009,
-            "tunnels": 2,
+            "obj": 27.4777,
+            "commute_min": 25.8432,
+            "served_pct": 95.2026,
+            "cost": 479.6776,
+            "tunnels": 3,
             "loops": 0,
             "overloaded_hubs": 0,
-            "max_edge_load": 1.0398,
-            "congestion_penalty": 0.553,
-            "angle_penalty": 0.39,
+            "max_edge_load": 1.4763,
+            "congestion_penalty": 1.6345,
+            "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 8.8262,
-            "time_sec": 7.173,
+            "hub_fail_pct": 14.367,
+            "time_sec": 2.281,
             "evaluations": 900
           },
           {
             "id": "memetic",
             "alg": "IM-SA-MA",
-            "obj": 38.3385,
-            "commute_min": 36.2485,
-            "served_pct": 88.0316,
-            "cost": 471.6835,
-            "tunnels": 2,
-            "loops": 0,
-            "overloaded_hubs": 0,
-            "max_edge_load": 1.146,
-            "congestion_penalty": 1.9024,
-            "angle_penalty": 0.1876,
+            "obj": 27.094,
+            "commute_min": 26.8675,
+            "served_pct": 90.7917,
+            "cost": 471.5157,
+            "tunnels": 3,
+            "loops": 1,
+            "overloaded_hubs": 1,
+            "max_edge_load": 0.9416,
+            "congestion_penalty": 0.2265,
+            "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 11.2619,
-            "time_sec": 38.935,
-            "evaluations": 3792
+            "hub_fail_pct": 13.3841,
+            "time_sec": 8.868,
+            "evaluations": 3855
           }
         ],
         "19": [
           {
             "id": "mst",
             "alg": "Kruskal MST",
-            "obj": 53.9738,
-            "commute_min": 45.517,
-            "served_pct": 64.134,
-            "cost": 302.5227,
-            "tunnels": 1,
+            "obj": 62.3078,
+            "commute_min": 30.7865,
+            "served_pct": 80.7864,
+            "cost": 271.874,
+            "tunnels": 2,
             "loops": 0,
             "overloaded_hubs": 1,
-            "max_edge_load": 1.6447,
-            "congestion_penalty": 8.4568,
+            "max_edge_load": 2.2429,
+            "congestion_penalty": 31.5212,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 38.9948,
-            "time_sec": 0.008,
+            "hub_fail_pct": 61.4651,
+            "time_sec": 0.002,
             "evaluations": 1
           },
           {
             "id": "greedy",
             "alg": "需求贪心",
-            "obj": 60.2209,
-            "commute_min": 59.6601,
-            "served_pct": 37.8372,
-            "cost": 355.3078,
-            "tunnels": 0,
+            "obj": 52.364,
+            "commute_min": 40.2202,
+            "served_pct": 65.8589,
+            "cost": 272.7878,
+            "tunnels": 1,
             "loops": 0,
             "overloaded_hubs": 0,
-            "max_edge_load": 0.9952,
-            "congestion_penalty": 0.5607,
+            "max_edge_load": 1.8295,
+            "congestion_penalty": 12.1438,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 4.3778,
-            "time_sec": 0.016,
+            "hub_fail_pct": 25.2659,
+            "time_sec": 0.003,
             "evaluations": 1
           },
           {
             "id": "aco",
             "alg": "拥堵反反馈 ACO",
-            "obj": 43.4413,
-            "commute_min": 40.4524,
-            "served_pct": 79.868,
-            "cost": 474.6383,
-            "tunnels": 2,
-            "loops": 0,
+            "obj": 33.9878,
+            "commute_min": 33.0026,
+            "served_pct": 76.3807,
+            "cost": 422.573,
+            "tunnels": 4,
+            "loops": 1,
             "overloaded_hubs": 0,
-            "max_edge_load": 1.4548,
-            "congestion_penalty": 2.9889,
+            "max_edge_load": 1.1481,
+            "congestion_penalty": 0.9852,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 8.5559,
-            "time_sec": 7.165,
+            "hub_fail_pct": 29.0941,
+            "time_sec": 1.751,
             "evaluations": 640
           },
           {
             "id": "ga",
             "alg": "纯 GA",
-            "obj": 42.0278,
-            "commute_min": 40.1811,
-            "served_pct": 79.868,
-            "cost": 473.5989,
-            "tunnels": 2,
+            "obj": 28.2917,
+            "commute_min": 26.9852,
+            "served_pct": 91.1753,
+            "cost": 478.8397,
+            "tunnels": 4,
             "loops": 0,
-            "overloaded_hubs": 0,
-            "max_edge_load": 1.4171,
-            "congestion_penalty": 1.8467,
+            "overloaded_hubs": 1,
+            "max_edge_load": 1.1114,
+            "congestion_penalty": 1.3066,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 9.0413,
-            "time_sec": 9.412,
+            "hub_fail_pct": 26.0151,
+            "time_sec": 2.185,
             "evaluations": 900
           },
           {
             "id": "memetic",
             "alg": "IM-SA-MA",
-            "obj": 39.2722,
-            "commute_min": 37.1163,
-            "served_pct": 84.9849,
-            "cost": 472.3741,
-            "tunnels": 2,
-            "loops": 0,
-            "overloaded_hubs": 2,
-            "max_edge_load": 1.3758,
-            "congestion_penalty": 2.1559,
+            "obj": 23.3129,
+            "commute_min": 22.168,
+            "served_pct": 99.8251,
+            "cost": 478.2919,
+            "tunnels": 3,
+            "loops": 1,
+            "overloaded_hubs": 0,
+            "max_edge_load": 1.1863,
+            "congestion_penalty": 1.1449,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 9.0749,
-            "time_sec": 34.416,
-            "evaluations": 3953
+            "hub_fail_pct": 23.8332,
+            "time_sec": 10.051,
+            "evaluations": 4037
           }
         ],
         "73": [
           {
             "id": "mst",
             "alg": "Kruskal MST",
-            "obj": 53.9738,
-            "commute_min": 45.517,
-            "served_pct": 64.134,
-            "cost": 302.5227,
-            "tunnels": 1,
+            "obj": 62.3078,
+            "commute_min": 30.7865,
+            "served_pct": 80.7864,
+            "cost": 271.874,
+            "tunnels": 2,
             "loops": 0,
             "overloaded_hubs": 1,
-            "max_edge_load": 1.6447,
-            "congestion_penalty": 8.4568,
+            "max_edge_load": 2.2429,
+            "congestion_penalty": 31.5212,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 38.9948,
-            "time_sec": 0.003,
+            "hub_fail_pct": 61.4651,
+            "time_sec": 0.002,
             "evaluations": 1
           },
           {
             "id": "greedy",
             "alg": "需求贪心",
-            "obj": 60.2209,
-            "commute_min": 59.6601,
-            "served_pct": 37.8372,
-            "cost": 355.3078,
-            "tunnels": 0,
+            "obj": 52.364,
+            "commute_min": 40.2202,
+            "served_pct": 65.8589,
+            "cost": 272.7878,
+            "tunnels": 1,
             "loops": 0,
             "overloaded_hubs": 0,
-            "max_edge_load": 0.9952,
-            "congestion_penalty": 0.5607,
+            "max_edge_load": 1.8295,
+            "congestion_penalty": 12.1438,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 4.3778,
-            "time_sec": 0.006,
+            "hub_fail_pct": 25.2659,
+            "time_sec": 0.003,
             "evaluations": 1
           },
           {
             "id": "aco",
             "alg": "拥堵反反馈 ACO",
-            "obj": 42.6966,
-            "commute_min": 37.0588,
-            "served_pct": 81.6137,
-            "cost": 478.1818,
-            "tunnels": 2,
-            "loops": 0,
-            "overloaded_hubs": 1,
-            "max_edge_load": 1.6308,
-            "congestion_penalty": 5.6378,
+            "obj": 32.6995,
+            "commute_min": 28.8359,
+            "served_pct": 83.7,
+            "cost": 473.6658,
+            "tunnels": 3,
+            "loops": 2,
+            "overloaded_hubs": 0,
+            "max_edge_load": 1.3697,
+            "congestion_penalty": 3.8636,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 39.4853,
-            "time_sec": 6.179,
+            "hub_fail_pct": 16.3186,
+            "time_sec": 1.736,
             "evaluations": 640
           },
           {
             "id": "ga",
             "alg": "纯 GA",
-            "obj": 40.2817,
-            "commute_min": 39.5274,
-            "served_pct": 78.6319,
-            "cost": 478.6006,
-            "tunnels": 2,
+            "obj": 24.0233,
+            "commute_min": 23.2529,
+            "served_pct": 99.4155,
+            "cost": 466.2239,
+            "tunnels": 4,
             "loops": 0,
-            "overloaded_hubs": 0,
-            "max_edge_load": 1.1453,
-            "congestion_penalty": 0.7544,
+            "overloaded_hubs": 1,
+            "max_edge_load": 0.9905,
+            "congestion_penalty": 0.7704,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 12.7093,
-            "time_sec": 8.479,
+            "hub_fail_pct": 14.7041,
+            "time_sec": 2.353,
             "evaluations": 900
           },
           {
             "id": "memetic",
             "alg": "IM-SA-MA",
-            "obj": 37.0438,
-            "commute_min": 33.83,
-            "served_pct": 88.2859,
-            "cost": 476.6628,
-            "tunnels": 2,
+            "obj": 23.332,
+            "commute_min": 22.4812,
+            "served_pct": 99.5977,
+            "cost": 479.0243,
+            "tunnels": 3,
             "loops": 0,
-            "overloaded_hubs": 1,
-            "max_edge_load": 1.3187,
-            "congestion_penalty": 3.0261,
-            "angle_penalty": 0.1876,
+            "overloaded_hubs": 0,
+            "max_edge_load": 1.087,
+            "congestion_penalty": 0.8509,
+            "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 36.9824,
-            "time_sec": 31.577,
-            "evaluations": 3897
+            "hub_fail_pct": 14.7741,
+            "time_sec": 11.344,
+            "evaluations": 3925
           }
         ],
         "101": [
           {
             "id": "mst",
             "alg": "Kruskal MST",
-            "obj": 53.9738,
-            "commute_min": 45.517,
-            "served_pct": 64.134,
-            "cost": 302.5227,
-            "tunnels": 1,
+            "obj": 62.3078,
+            "commute_min": 30.7865,
+            "served_pct": 80.7864,
+            "cost": 271.874,
+            "tunnels": 2,
             "loops": 0,
             "overloaded_hubs": 1,
-            "max_edge_load": 1.6447,
-            "congestion_penalty": 8.4568,
+            "max_edge_load": 2.2429,
+            "congestion_penalty": 31.5212,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 38.9948,
-            "time_sec": 0.007,
+            "hub_fail_pct": 61.4651,
+            "time_sec": 0.002,
             "evaluations": 1
           },
           {
             "id": "greedy",
             "alg": "需求贪心",
-            "obj": 60.2209,
-            "commute_min": 59.6601,
-            "served_pct": 37.8372,
-            "cost": 355.3078,
-            "tunnels": 0,
+            "obj": 52.364,
+            "commute_min": 40.2202,
+            "served_pct": 65.8589,
+            "cost": 272.7878,
+            "tunnels": 1,
             "loops": 0,
             "overloaded_hubs": 0,
-            "max_edge_load": 0.9952,
-            "congestion_penalty": 0.5607,
+            "max_edge_load": 1.8295,
+            "congestion_penalty": 12.1438,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 4.3778,
-            "time_sec": 0.012,
+            "hub_fail_pct": 25.2659,
+            "time_sec": 0.004,
             "evaluations": 1
           },
           {
             "id": "aco",
             "alg": "拥堵反反馈 ACO",
-            "obj": 45.2262,
-            "commute_min": 43.9485,
-            "served_pct": 72.048,
-            "cost": 479.0328,
-            "tunnels": 1,
+            "obj": 32.4509,
+            "commute_min": 24.7174,
+            "served_pct": 96.3576,
+            "cost": 463.5675,
+            "tunnels": 4,
             "loops": 0,
-            "overloaded_hubs": 0,
-            "max_edge_load": 1.1738,
-            "congestion_penalty": 1.2777,
-            "angle_penalty": 0.0,
+            "overloaded_hubs": 1,
+            "max_edge_load": 1.5494,
+            "congestion_penalty": 5.2026,
+            "angle_penalty": 2.5309,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 6.2383,
-            "time_sec": 7.569,
+            "hub_fail_pct": 17.5175,
+            "time_sec": 1.96,
             "evaluations": 640
           },
           {
             "id": "ga",
             "alg": "纯 GA",
-            "obj": 36.8443,
-            "commute_min": 35.0392,
-            "served_pct": 85.4053,
-            "cost": 479.4985,
-            "tunnels": 2,
+            "obj": 27.1125,
+            "commute_min": 25.534,
+            "served_pct": 96.3576,
+            "cost": 477.49,
+            "tunnels": 4,
             "loops": 0,
-            "overloaded_hubs": 2,
-            "max_edge_load": 1.373,
-            "congestion_penalty": 1.8051,
+            "overloaded_hubs": 1,
+            "max_edge_load": 1.1972,
+            "congestion_penalty": 1.5785,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 11.1532,
-            "time_sec": 9.521,
+            "hub_fail_pct": 13.0207,
+            "time_sec": 2.326,
             "evaluations": 900
           },
           {
             "id": "memetic",
             "alg": "IM-SA-MA",
-            "obj": 37.494,
-            "commute_min": 35.8007,
-            "served_pct": 84.8634,
-            "cost": 479.7479,
-            "tunnels": 2,
+            "obj": 24.708,
+            "commute_min": 22.7336,
+            "served_pct": 100.0,
+            "cost": 479.2548,
+            "tunnels": 4,
             "loops": 0,
-            "overloaded_hubs": 1,
-            "max_edge_load": 1.2982,
-            "congestion_penalty": 1.6932,
+            "overloaded_hubs": 2,
+            "max_edge_load": 1.1457,
+            "congestion_penalty": 1.9744,
             "angle_penalty": 0.0,
             "budget_penalty": 0.0,
             "feasible": true,
-            "hub_fail_pct": 26.6118,
-            "time_sec": 9.773,
-            "evaluations": 3897
+            "hub_fail_pct": 21.6556,
+            "time_sec": 9.667,
+            "evaluations": 3890
           }
         ]
       },
       "summary": {
         "mst": {
           "obj": {
-            "mean": 53.9738,
+            "mean": 62.3078,
             "sd": 0.0
           },
           "commute_min": {
-            "mean": 45.517,
+            "mean": 30.7865,
             "sd": 0.0
           },
           "served_pct": {
-            "mean": 64.134,
+            "mean": 80.7864,
             "sd": 0.0
           },
           "hub_fail_pct": {
-            "mean": 38.9948,
+            "mean": 61.4651,
             "sd": 0.0
           },
           "time_sec": {
-            "mean": 0.0068,
-            "sd": 0.0023
+            "mean": 0.0038,
+            "sd": 0.004
           },
           "evaluations": {
             "mean": 1,
@@ -819,24 +819,24 @@
         },
         "greedy": {
           "obj": {
-            "mean": 60.2209,
+            "mean": 52.364,
             "sd": 0.0
           },
           "commute_min": {
-            "mean": 59.6601,
+            "mean": 40.2202,
             "sd": 0.0
           },
           "served_pct": {
-            "mean": 37.8372,
+            "mean": 65.8589,
             "sd": 0.0
           },
           "hub_fail_pct": {
-            "mean": 4.3778,
+            "mean": 25.2659,
             "sd": 0.0
           },
           "time_sec": {
-            "mean": 0.0122,
-            "sd": 0.0039
+            "mean": 0.0066,
+            "sd": 0.0075
           },
           "evaluations": {
             "mean": 1,
@@ -845,24 +845,24 @@
         },
         "aco": {
           "obj": {
-            "mean": 44.1612,
-            "sd": 1.2496
+            "mean": 32.8915,
+            "sd": 0.8199
           },
           "commute_min": {
-            "mean": 40.8752,
-            "sd": 2.6453
+            "mean": 29.0806,
+            "sd": 2.9474
           },
           "served_pct": {
-            "mean": 77.4647,
-            "sd": 4.2037
+            "mean": 85.5181,
+            "sd": 7.2687
           },
           "hub_fail_pct": {
-            "mean": 15.4739,
-            "sd": 13.6348
+            "mean": 19.1113,
+            "sd": 5.6551
           },
           "time_sec": {
-            "mean": 6.6618,
-            "sd": 0.6629
+            "mean": 3.19,
+            "sd": 3.1174
           },
           "evaluations": {
             "mean": 640,
@@ -871,24 +871,24 @@
         },
         "ga": {
           "obj": {
-            "mean": 39.6916,
-            "sd": 2.4899
+            "mean": 26.3391,
+            "sd": 1.835
           },
           "commute_min": {
-            "mean": 37.607,
-            "sd": 3.7898
+            "mean": 24.9508,
+            "sd": 1.6913
           },
           "served_pct": {
-            "mean": 82.129,
-            "sd": 6.5469
+            "mean": 96.3795,
+            "sd": 3.5008
           },
           "hub_fail_pct": {
-            "mean": 10.6768,
-            "sd": 1.6891
+            "mean": 16.4811,
+            "sd": 5.368
           },
           "time_sec": {
-            "mean": 8.638,
-            "sd": 0.9423
+            "mean": 4.0974,
+            "sd": 4.0504
           },
           "evaluations": {
             "mean": 900,
@@ -897,28 +897,28 @@
         },
         "memetic": {
           "obj": {
-            "mean": 38.2619,
-            "sd": 0.9885
+            "mean": 24.363,
+            "sd": 1.6381
           },
           "commute_min": {
-            "mean": 36.0349,
-            "sd": 1.3639
+            "mean": 23.3848,
+            "sd": 1.9594
           },
           "served_pct": {
-            "mean": 85.8126,
-            "sd": 2.2982
+            "mean": 97.9922,
+            "sd": 4.0278
           },
           "hub_fail_pct": {
-            "mean": 18.5018,
-            "sd": 12.7188
+            "mean": 18.0818,
+            "sd": 4.4889
           },
           "time_sec": {
-            "mean": 29.7708,
-            "sd": 11.4885
+            "mean": 17.1068,
+            "sd": 15.9555
           },
           "evaluations": {
-            "mean": 3859.2,
-            "sd": 81.5733
+            "mean": 3912.4,
+            "sd": 75.4573
           }
         }
       }
@@ -956,7 +956,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 32.6848,
-            "time_sec": 0.002,
+            "time_sec": 0.006,
             "evaluations": 1
           },
           {
@@ -975,7 +975,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 5.6542,
-            "time_sec": 0.002,
+            "time_sec": 0.008,
             "evaluations": 1
           },
           {
@@ -994,7 +994,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 9.8382,
-            "time_sec": 0.777,
+            "time_sec": 3.371,
             "evaluations": 640
           },
           {
@@ -1013,7 +1013,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 8.4705,
-            "time_sec": 1.257,
+            "time_sec": 5.802,
             "evaluations": 900
           },
           {
@@ -1032,7 +1032,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 8.8882,
-            "time_sec": 7.041,
+            "time_sec": 23.977,
             "evaluations": 3897
           }
         ],
@@ -1072,7 +1072,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 5.6542,
-            "time_sec": 0.001,
+            "time_sec": 0.002,
             "evaluations": 1
           },
           {
@@ -1091,7 +1091,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 7.9536,
-            "time_sec": 0.791,
+            "time_sec": 0.755,
             "evaluations": 640
           },
           {
@@ -1110,7 +1110,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 7.9973,
-            "time_sec": 1.247,
+            "time_sec": 1.174,
             "evaluations": 900
           },
           {
@@ -1129,7 +1129,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 9.8561,
-            "time_sec": 5.167,
+            "time_sec": 4.798,
             "evaluations": 3869
           }
         ],
@@ -1188,7 +1188,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 8.5346,
-            "time_sec": 0.783,
+            "time_sec": 0.727,
             "evaluations": 640
           },
           {
@@ -1207,7 +1207,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 28.6507,
-            "time_sec": 1.208,
+            "time_sec": 1.119,
             "evaluations": 900
           },
           {
@@ -1226,7 +1226,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 33.2017,
-            "time_sec": 4.77,
+            "time_sec": 4.469,
             "evaluations": 3883
           }
         ],
@@ -1285,7 +1285,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 14.132,
-            "time_sec": 0.813,
+            "time_sec": 0.787,
             "evaluations": 640
           },
           {
@@ -1304,7 +1304,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 9.6949,
-            "time_sec": 1.269,
+            "time_sec": 1.189,
             "evaluations": 900
           },
           {
@@ -1323,7 +1323,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 10.5467,
-            "time_sec": 5.169,
+            "time_sec": 4.782,
             "evaluations": 3869
           }
         ],
@@ -1382,7 +1382,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 21.471,
-            "time_sec": 0.777,
+            "time_sec": 0.733,
             "evaluations": 640
           },
           {
@@ -1401,7 +1401,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 20.9275,
-            "time_sec": 1.403,
+            "time_sec": 1.313,
             "evaluations": 900
           },
           {
@@ -1420,7 +1420,7 @@
             "budget_penalty": 0.0,
             "feasible": true,
             "hub_fail_pct": 10.2943,
-            "time_sec": 5.332,
+            "time_sec": 4.925,
             "evaluations": 3862
           }
         ]
@@ -1444,8 +1444,8 @@
             "sd": 0.0
           },
           "time_sec": {
-            "mean": 0.002,
-            "sd": 0.0
+            "mean": 0.0028,
+            "sd": 0.0018
           },
           "evaluations": {
             "mean": 1,
@@ -1470,8 +1470,8 @@
             "sd": 0.0
           },
           "time_sec": {
-            "mean": 0.0018,
-            "sd": 0.0004
+            "mean": 0.0032,
+            "sd": 0.0027
           },
           "evaluations": {
             "mean": 1,
@@ -1496,8 +1496,8 @@
             "sd": 5.6249
           },
           "time_sec": {
-            "mean": 0.7882,
-            "sd": 0.015
+            "mean": 1.2746,
+            "sd": 1.1722
           },
           "evaluations": {
             "mean": 640,
@@ -1522,8 +1522,8 @@
             "sd": 9.2356
           },
           "time_sec": {
-            "mean": 1.2768,
-            "sd": 0.0742
+            "mean": 2.1194,
+            "sd": 2.0599
           },
           "evaluations": {
             "mean": 900,
@@ -1548,8 +1548,8 @@
             "sd": 10.4416
           },
           "time_sec": {
-            "mean": 5.4958,
-            "sd": 0.8883
+            "mean": 8.5902,
+            "sd": 8.6031
           },
           "evaluations": {
             "mean": 3876,
@@ -1567,67 +1567,67 @@
     "rows": [
       {
         "variant": "纯 GA",
-        "obj": 37.3196,
-        "commute_min": 32.2457,
-        "served_pct": 91.7452,
-        "cost": 479.5515,
-        "tunnels": 2,
+        "obj": 24.7903,
+        "commute_min": 23.1387,
+        "served_pct": 99.7465,
+        "cost": 478.5993,
+        "tunnels": 4,
         "loops": 0,
         "overloaded_hubs": 0,
-        "max_edge_load": 1.6429,
-        "congestion_penalty": 4.8863,
-        "angle_penalty": 0.1876,
-        "budget_penalty": 0.0,
-        "feasible": true,
-        "final_diversity": 0.283
-      },
-      {
-        "variant": "GA + SA",
-        "obj": 37.1348,
-        "commute_min": 35.4624,
-        "served_pct": 84.3442,
-        "cost": 470.1934,
-        "tunnels": 2,
-        "loops": 0,
-        "overloaded_hubs": 1,
-        "max_edge_load": 1.0426,
-        "congestion_penalty": 1.3274,
-        "angle_penalty": 0.345,
-        "budget_penalty": 0.0,
-        "feasible": true,
-        "final_diversity": 0.2988
-      },
-      {
-        "variant": "GA + SA + 成环",
-        "obj": 37.1911,
-        "commute_min": 35.8903,
-        "served_pct": 83.9241,
-        "cost": 476.6928,
-        "tunnels": 2,
-        "loops": 0,
-        "overloaded_hubs": 0,
-        "max_edge_load": 1.1312,
-        "congestion_penalty": 1.1576,
-        "angle_penalty": 0.1432,
-        "budget_penalty": 0.0,
-        "feasible": true,
-        "final_diversity": 0.2514
-      },
-      {
-        "variant": "GA + SA + 成环 + 免疫",
-        "obj": 39.1609,
-        "commute_min": 37.1791,
-        "served_pct": 82.8973,
-        "cost": 478.6888,
-        "tunnels": 2,
-        "loops": 0,
-        "overloaded_hubs": 1,
-        "max_edge_load": 1.3431,
-        "congestion_penalty": 1.9818,
+        "max_edge_load": 1.2822,
+        "congestion_penalty": 1.6517,
         "angle_penalty": 0.0,
         "budget_penalty": 0.0,
         "feasible": true,
-        "final_diversity": 0.3765
+        "final_diversity": 0.2729
+      },
+      {
+        "variant": "GA + SA",
+        "obj": 24.0455,
+        "commute_min": 22.7354,
+        "served_pct": 99.7465,
+        "cost": 479.2291,
+        "tunnels": 4,
+        "loops": 0,
+        "overloaded_hubs": 0,
+        "max_edge_load": 1.2359,
+        "congestion_penalty": 1.3101,
+        "angle_penalty": 0.0,
+        "budget_penalty": 0.0,
+        "feasible": true,
+        "final_diversity": 0.2383
+      },
+      {
+        "variant": "GA + SA + 成环",
+        "obj": 22.9828,
+        "commute_min": 22.2923,
+        "served_pct": 100.0,
+        "cost": 475.9643,
+        "tunnels": 4,
+        "loops": 0,
+        "overloaded_hubs": 1,
+        "max_edge_load": 1.0785,
+        "congestion_penalty": 0.6905,
+        "angle_penalty": 0.0,
+        "budget_penalty": 0.0,
+        "feasible": true,
+        "final_diversity": 0.2392
+      },
+      {
+        "variant": "GA + SA + 成环 + 免疫",
+        "obj": 23.3679,
+        "commute_min": 22.6735,
+        "served_pct": 99.7465,
+        "cost": 479.3707,
+        "tunnels": 4,
+        "loops": 1,
+        "overloaded_hubs": 0,
+        "max_edge_load": 1.0005,
+        "congestion_penalty": 0.6944,
+        "angle_penalty": 0.0,
+        "budget_penalty": 0.0,
+        "feasible": true,
+        "final_diversity": 0.2279
       }
     ]
   }

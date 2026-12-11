@@ -12,8 +12,12 @@ from core.evaluator import EvalResult, LINE_COLORS, MetroNetwork
 
 
 def _map_xy(
-    x: float, y: float, ox: float, oy: float, width: float, height: float, pad: float = 42.0
+    x: float, y: float, ox: float, oy: float, width: float, height: float, pad: float = 42.0,
+    extent: Tuple[float, float] | None = None,
 ) -> Tuple[float, float]:
+    if extent:
+        scale = min((width - 2 * pad) / extent[0], (height - 2 * pad) / extent[1])
+        return ox + width / 2 + (x - extent[0] / 2) * scale, oy + height / 2 - (y - extent[1] / 2) * scale
     sx = ox + pad + (x / 100.0) * (width - 2.0 * pad)
     sy = oy + height - pad - (y / 100.0) * (height - 2.0 * pad)
     return sx, sy
@@ -102,9 +106,17 @@ def _render_panel_svg(
     # Map viewport inside panel
     map_oy = oy + 58.0
     map_ph = ph - 118.0
+    extent = city.geography["extent"] if city.geography else None
+
+    def map_point(x: float, y: float) -> Tuple[float, float]:
+        return _map_xy(x, y, ox, map_oy, pw, map_ph, extent=extent)
+
+    clip_id = f"map-{int(ox)}-{int(oy)}"
+    elems.append(f'<clipPath id="{clip_id}"><rect x="{ox}" y="{map_oy}" width="{pw}" height="{map_ph}"/></clipPath>')
+    elems.append(f'<g clip-path="url(#{clip_id})">')
 
     # Smooth Qiantang River ribbon
-    rpts = [_map_xy(rx, ry, ox, map_oy, pw, map_ph) for rx, ry in city.river_polyline]
+    rpts = [map_point(rx, ry) for rx, ry in city.river_polyline]
     path_d = f"M {rpts[0][0]:.1f} {rpts[0][1]:.1f}"
     for i in range(1, len(rpts)):
         mx = (rpts[i - 1][0] + rpts[i][0]) * 0.5
@@ -117,6 +129,18 @@ def _render_panel_svg(
     elems.append(
         f'<path d="{path_d}" fill="none" stroke="#D7EFFA" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>'
     )
+    if city.geography:
+        lake = city.geography["lake"]
+        for polygon in lake["polygons"]:
+            rings = []
+            for ring in polygon:
+                points = " L ".join(f"{x:.1f} {y:.1f}" for x, y in (map_point(*point) for point in ring))
+                rings.append(f"M {points} Z")
+            path = " ".join(rings)
+            elems.append(f'<path d="{path}" fill="#B4C9CE" stroke="#7898A3" fill-rule="evenodd"/>')
+        x, y = map_point(*lake["label"])
+        elems.append(f'<text x="{x:.1f}" y="{y:.1f}" text-anchor="middle" fill="#284C58" font-size="13">{lake["name"]}</text>')
+    elems.append("</g>")
 
     # Count shared edges so parallel lines offset cleanly like Mini Metro!
     edge_owners: Dict[Tuple[int, int], List[int]] = {}
@@ -135,8 +159,8 @@ def _render_panel_svg(
             offset = (idx - (len(owners) - 1) * 0.5) * 5.2
 
             su, sv = city.stations[u], city.stations[v]
-            x1, y1 = _map_xy(su.x, su.y, ox, map_oy, pw, map_ph)
-            x2, y2 = _map_xy(sv.x, sv.y, ox, map_oy, pw, map_ph)
+            x1, y1 = map_point(su.x, su.y)
+            x2, y2 = map_point(sv.x, sv.y)
             dx, dy = x2 - x1, y2 - y1
             length = max(math.hypot(dx, dy), 1e-6)
             nx, ny = -dy / length, dx / length
@@ -158,7 +182,7 @@ def _render_panel_svg(
 
     # Draw stations on top
     for st in city.stations:
-        sx, sy = _map_xy(st.x, st.y, ox, map_oy, pw, map_ph)
+        sx, sy = map_point(st.x, st.y)
         is_transfer = len(ev.station_lines.get(st.id, [])) >= 2
         ov_ratio = ev.station_transfers.get(st.id, 0.0) / 1350.0
         elems.append(_station_svg(st, sx, sy, is_transfer, ov_ratio))
@@ -202,6 +226,11 @@ def render_comparison_svg(
         '<text x="660" y="34" text-anchor="middle" font-family="PingFang SC, Helvetica Neue, sans-serif" '
         f'font-size="20" font-weight="800" fill="#1D1D1F">Mini Metro · {escape(city.name)} · 线网对照</text>',
     ]
+    if city.geography:
+        parts.append(
+            '<a href="https://www.openstreetmap.org/copyright">'
+            '<text x="1280" y="34" text-anchor="end" font-size="11" fill="#5C6270">© OpenStreetMap 贡献者</text></a>'
+        )
 
     parts.append(
         _render_panel_svg(
@@ -291,6 +320,7 @@ def render_interactive_html(
         "budgetMax": city.budget_max,
         "maxTunnels": city.max_tunnels,
         "river": city.river_polyline,
+        "geography": city.geography,
         "stations": [
             {"id": s.id, "name": s.name, "x": s.x, "y": s.y, "stype": s.stype}
             for s in city.stations
@@ -319,6 +349,10 @@ def render_interactive_html(
         ],
     }
 
+    attribution = (
+        '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap 贡献者</a>'
+        if city.geography else ""
+    )
     html = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -340,6 +374,7 @@ def render_interactive_html(
   <div class="controls" id="btnBar"></div>
   <div class="kpi" id="kpiBar"></div>
   <canvas id="metroCanvas" width="960" height="620"></canvas>
+  {attribution}
 <script>
 const DATA = {json.dumps(payload, ensure_ascii=False)};
 const canvas = document.getElementById('metroCanvas');
@@ -351,6 +386,11 @@ let trainPhase = 0;
 
 function mapXY(x, y) {{
   const pad = 56;
+  if (DATA.geography) {{
+    const [width, height] = DATA.geography.extent;
+    const scale = Math.min((canvas.width - 2 * pad) / width, (canvas.height - 2 * pad) / height);
+    return [canvas.width / 2 + (x - width / 2) * scale, canvas.height / 2 - (y - height / 2) * scale];
+  }}
   return [
     pad + (x / 100) * (canvas.width - 2 * pad),
     canvas.height - pad - (y / 100) * (canvas.height - 2 * pad)
@@ -456,6 +496,27 @@ function draw() {{
     for (let i = 1; i < rpts.length; i++) ctx.lineTo(rpts[i][0], rpts[i][1]);
     ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke();
   }});
+
+  if (DATA.geography) {{
+    const lake = DATA.geography.lake;
+    ctx.beginPath();
+    for (const polygon of lake.polygons) {{
+      for (const ring of polygon) {{
+        ctx.moveTo(...mapXY(...ring[0]));
+        for (const point of ring.slice(1)) ctx.lineTo(...mapXY(...point));
+        ctx.closePath();
+      }}
+    }}
+    ctx.fillStyle = "#B4C9CE";
+    ctx.fill("evenodd");
+    ctx.strokeStyle = "#7898A3";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "#284C58";
+    ctx.font = '600 14px "Microsoft YaHei UI", sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText(lake.name, ...mapXY(...lake.label));
+  }}
 
   // Shared edge counts for parallel offset
   const edgeOwners = {{}};

@@ -214,6 +214,7 @@ def render_report(data: dict) -> str:
     lines = [
         "# Mini Metro 实验与展示结果", "",
         "本页由实验脚本生成。双城样例表和离线实验室取自同一批标准预算数据。",
+        "杭州采用地铁站地理锚点及钱塘江中心线。客流、造价和线路均为实验模型。 [杭州地理数据](../code/data/README.md)",
         "原始报告记录了项目设计，正式展示数值以本页及 [原始实验 JSON](../code/outputs/benchmark_results.json) 为准。", "",
         "## 实验一  最短路交叉验证", "",
         "| 站点 | 分层节点 | Dijkstra (ms) | Floyd (ms) | 最大绝对误差 |",

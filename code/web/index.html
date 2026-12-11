@@ -8,52 +8,54 @@
 </head>
 <body>
   <header class="masthead">
-    <a class="brand" href="#network"><span class="brand-mark" aria-hidden="true"></span><strong>Mini Metro</strong><span>线网实验室</span></a>
-    <span id="data-status" class="subtle"></span>
+    <a class="brand" href="#network"><span class="brand-mark" aria-hidden="true"></span><strong>线网实验室</strong></a>
+    <nav class="views" aria-label="实验室">
+      <button type="button" data-view="network" aria-pressed="true">线网回放</button>
+      <button type="button" data-view="compare" aria-pressed="false">对照实验</button>
+      <button type="button" data-view="learn" aria-pressed="false">算法说明</button>
+    </nav>
+    <div class="masthead-actions"><span id="data-status"></span><button id="expand-map" type="button" aria-pressed="false">专注地图</button></div>
   </header>
-  <div class="shell">
-    <aside class="rail">
-      <nav aria-label="实验室">
-        <button type="button" data-view="network" aria-pressed="true">线网回放</button>
-        <button type="button" data-view="compare" aria-pressed="false">对照实验</button>
-        <button type="button" data-view="learn" aria-pressed="false">算法说明</button>
-      </nav>
-      <div class="rail-note"><span class="rail-divider"></span>算法设计与智能计算</div>
-    </aside>
-    <main class="sheet">
-      <section id="network" class="view">
-        <div class="page-head">
-          <div><h1 id="city-title">线网回放</h1><p id="city-summary" class="subtle"></p></div>
-          <button type="button" id="open-run" class="primary" hidden>自定义求解</button>
-        </div>
-        <div class="filters">
-          <label>城市 <select id="city"></select></label>
-          <label>预算 <select id="budget"></select></label>
-          <label>机制 <select id="mechanism"></select></label>
-          <label>算法 <select id="method"></select></label>
-          <label class="check"><input id="overlay" type="checkbox">叠加 MST</label>
-        </div>
-        <div class="network-layout">
-          <section class="map-panel" aria-labelledby="map-title">
-            <header class="panel-head"><div><h2 id="map-title">模拟线网</h2><span id="map-caption" class="subtle"></span></div><label class="check"><input id="motion" type="checkbox">列车动画</label></header>
-            <div class="map-frame"><canvas id="map" aria-label="地铁线路与站点地图" role="img">请通过右侧指标或站点选择查看数据。</canvas></div>
-            <div class="map-footer">
-              <div id="legend" class="legend" aria-label="地图图例"></div>
-              <label>查看站点 <select id="station"></select></label>
+  <main class="sheet">
+      <section id="network" class="view network-layout">
+        <div class="map-panel">
+          <header class="map-head">
+            <div><h1 id="city-title">线网回放</h1><p id="city-summary" class="subtle"></p></div>
+            <button type="button" id="open-run" class="primary" hidden>自定义求解</button>
+          </header>
+          <div class="filters map-filters">
+            <label>城市 <select id="city"></select></label>
+            <label>方案 <select id="method"></select></label>
+            <label>预算 <select id="budget"></select></label>
+            <label>机制 <select id="mechanism"></select></label>
+          </div>
+          <div class="map-frame">
+            <canvas id="map" aria-label="地铁线路与站点示意图" role="img">可使用站点选择查看数据。</canvas>
+            <canvas id="trains" aria-hidden="true"></canvas>
+            <span id="map-caption"></span>
+            <a id="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap 贡献者</a>
+            <div class="map-options">
+              <label class="check"><input id="overlay" type="checkbox">叠加 MST</label>
+              <label class="check"><input id="motion" type="checkbox">列车动画</label>
             </div>
-            <div id="station-info" class="station-info subtle" aria-live="polite"></div>
-            <div class="timeline">
-              <div class="timeline-actions"><button id="back" type="button" aria-label="上一快照">‹</button><button id="play" type="button" aria-pressed="false">播放快照</button><button id="forward" type="button" aria-label="下一快照">›</button></div>
-              <input id="frames" type="range" min="0" max="0" value="0" aria-label="演化快照"><output id="frame-label" for="frames"></output>
-            </div>
-          </section>
-          <section class="metrics" aria-labelledby="metrics-title">
-            <header class="panel-head"><div><h2 id="metrics-title">线网评价</h2><span id="metrics-label" class="subtle"></span></div></header>
-            <div class="score"><span>综合目标 <i>J(G)</i></span><strong id="objective"></strong><small id="delta"></small></div>
-            <dl id="metrics-list" class="metrics-list"></dl>
-            <div class="breakdown"><h3>目标值构成</h3><dl id="components"></dl></div>
-          </section>
+          </div>
+          <div class="map-footer">
+            <div id="legend" class="legend" aria-label="地图图例"></div>
+            <label class="station-picker"><select id="station" aria-label="查看站点"></select></label>
+          </div>
+          <div id="station-info" class="station-info subtle" aria-live="polite"></div>
         </div>
+        <section class="metrics" aria-labelledby="metrics-title">
+          <header class="panel-head"><div><h2 id="metrics-title">线网评价</h2><span id="metrics-label" class="subtle"></span></div></header>
+          <div class="score"><span>综合目标 <i>J(G)</i></span><strong id="objective"></strong><small id="delta"></small></div>
+          <dl id="metrics-list" class="metrics-list"></dl>
+          <div class="breakdown"><h3>目标值构成</h3><dl id="components"></dl></div>
+        </section>
+        <footer class="timeline">
+          <div class="timeline-actions"><button id="back" type="button" aria-label="上一快照">‹</button><button id="play" type="button" aria-pressed="false">播放快照</button><button id="forward" type="button" aria-label="下一快照">›</button></div>
+          <input id="frames" type="range" min="0" max="0" value="0" aria-label="演化快照">
+          <output id="frame-label" for="frames"></output>
+        </footer>
       </section>
       <section id="compare" class="view" hidden>
         <div class="page-head">
@@ -113,8 +115,7 @@
           </article>
         </div>
       </section>
-    </main>
-  </div>
+  </main>
   <dialog id="run-dialog">
     <form id="run-form">
       <div class="dialog-head"><h2>运行一组新的实验</h2><button type="button" id="close-run">关闭</button></div>

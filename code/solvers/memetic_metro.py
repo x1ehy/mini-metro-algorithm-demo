@@ -5,8 +5,8 @@ Supports clean ablation toggles:
   - use_sa               : Embed Simulated Annealing topology local refinement (Lec.9 + Lec.15)
   - use_loop_op          : Enable Smart Loop Closure operator (ring-line emergence)
   - use_immune           : Enable Jaccard edge-set immune concentration suppression (Lec.14)
-  - two_stage_resilience : Evaluate hub-failure resilience on Top-3 elites per generation
-Tracks per-generation population Jaccard diversity to quantitatively prove anti-premature convergence!
+  - two_stage_resilience : Reorder elites using the top three networks every ten generations.
+Population Jaccard distance measures edge-set diversity, independent of the objective.
 """
 from dataclasses import dataclass
 import math
@@ -92,7 +92,7 @@ def mutate_metro_topology(
     """
     5 Domain-Specific Mini Metro Topology Operators:
       1. Smart Insert (prioritizes uncovered stations)
-      2. Trim low-value station
+      2. Remove a randomly selected station
       3. Smart Loop Closure / Toggle (if use_loop_op=True)
       4. Cross-line Transfer Hub Bridge
       5. Nearby Station Swap + 2-opt Geometric Straightening
@@ -301,7 +301,7 @@ def run_memetic_metro(
         pop = sorted(offspring, key=lambda x: x[1].objective)[:pop_size]
         record_feasible_best()
 
-        # Two-stage resilience proxy check on Top-2 elites every 10 gens (low overhead!)
+        # Affects the next round of elitism, not the recorded minimum of J(G).
         if two_stage_resilience and gen % 10 == 0:
             top_scored = []
             for idx in range(min(3, len(pop))):

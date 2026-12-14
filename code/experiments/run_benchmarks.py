@@ -136,7 +136,8 @@ def render_cached_case(city_key: str, cached: dict, out_dir: Path) -> None:
             raise ValueError("Release dataset is stale; regenerate study_results.json first.")
         networks.extend((network, result))
     render_comparison_svg(city, *networks, methods["memetic"]["history"],
-                          out_dir / f"exp3_{city_key}_comparison.svg")
+                          out_dir / f"exp3_{city_key}_comparison.svg",
+                          [frame["generation"] for frame in methods["memetic"]["frames"]])
 
 
 def summary_rows(case: dict) -> list:
@@ -232,12 +233,14 @@ def render_report(data: dict) -> str:
         timeout = "是" if row["bnb_timeout"] else "否"
         lines.append(f"| {row['n']} | {row['bnb_obj']:.2f} | {timeout} | {row['bnb_nodes']} | {row['bnb_pruned']} | {row['aco_obj']:.2f} | {row['memetic_obj']:.2f} |")
     lines += ["", "## 实验三  双城比较", "",
-              "地铁需求覆盖率按更快的地铁 OD 需求计。每城各方案接受同一个参考站关闭测试。试验记录了评价次数与耗时，GA 和 IM-SA-MA 的局部搜索开销有差异。", ""]
+              "- **评分**。每个起终点对选一条最快地铁路径，若地面交通同样快或更快，则走地面。需求覆盖率是选择地铁的人次占比。分配客流后再计算拥堵罚分。J(G) 等于按人次加权的平均通勤时间加上拥堵、锐角和超限罚分，越低越好。",
+              "- **约束**。跨江区段按不同站点对计数，共用区段只计一次。每城都用同一个参考站测关站后的通勤增幅，这个增幅单独列出。",
+              "- **比较条件**。MST 基线在最小生成树上抽取有限条线路，可能遗漏部分站点。纯 GA 和 IM-SA-MA 都从 MST、需求贪心和 ACO 方案出发，纯 GA 先断开初始环线。两者的评价次数均不含前置 ACO 搜索，计算量也不同。", ""]
     for city_key, rows in data["exp3_cities"].items():
         statistics = data["exp3_repeated"][city_key]
         lines += [f"### {statistics['case']}", "",
                   f"离线样例种子 {statistics['settings']['seed']}，演化 {statistics['settings']['generations']} 代，关闭参考站「{statistics['failure_station']}」。",
-                  "", "| 方法 | J(G) | 通勤 (min) | 需求覆盖率 | 造价 | 隧道 | 关站后增幅 | 评价次数 |",
+                  "", "| 方法 | J(G) | 通勤 (min) | 需求覆盖率 | 造价 | 跨江区段 | 关站后增幅 | 评价次数 |",
                   "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
         for row in rows:
             lines.append(f"| {row['alg']} | {row['obj']:.2f} | {row['commute_min']:.2f} | {row['served_pct']:.1f}% | {row['cost']:.1f} | {row['tunnels']} | {row['hub_fail_pct']:+.1f}% | {row['evaluations']} |")
@@ -259,7 +262,11 @@ def render_report(data: dict) -> str:
               "| --- | ---: | ---: | ---: | ---: | ---: |"]
     for row in ablation["rows"]:
         lines.append(f"| {row['variant']} | {row['obj']:.2f} | {row['commute_min']:.2f} | {row['served_pct']:.1f}% | {row['loops']} | {row['final_diversity']:.3f} |")
-    lines += ["", "这些差异来自当前种子的观测。展示时结合目标值与多样性的方向，解释探索与利用的取舍。 [消融与多样性图](../code/outputs/exp4_ablation.svg)", ""]
+    off, on = ablation["rows"][-2:]
+    lines += ["", f"这次开启免疫抑制后，J(G) 从 {off['obj']:.2f} 变为 {on['obj']:.2f}，"
+              f"末代多样性从 {off['final_diversity']:.3f} 变为 {on['final_diversity']:.3f}。"
+              "免疫抑制降低相似方案反复入选的机会，单个种子的结果不足以说明平均效果。"
+              "实验三比较的是完整算法，不能把两种算法的均值差全部归因于免疫抑制。 [消融与多样性图](../code/outputs/exp4_ablation.svg)", ""]
     return "\n".join(lines)
 
 

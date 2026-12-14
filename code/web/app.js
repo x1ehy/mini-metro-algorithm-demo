@@ -8,10 +8,20 @@ const cities = [...new Map(cases.map((item) => [item.city, item.city_name]))];
 const presets = [["tight", "紧预算"], ["standard", "标准预算"], ["expanded", "宽预算"]];
 const mechanisms = [["standard", "全部开启"], ["feedback-off", "关闭 ACO 反反馈"], ["immune-off", "关闭免疫抑制"]];
 const experimentOptions = Array.from($("experiment").options, ({value, text}) => [value, text]);
-const chartColors = ["#245c50", "#6d716a", "#906024", "#9b4339", "#315b86"];
-const routeColors = ["#b83631", "#285d9e", "#21816e", "#a66c20", "#6d5095"];
-const mapPaper = "#f6f5f3";
-const mapInk = "#292f2a";
+const chartColors = ["#276dbd", "#273e51", "#bb6332", "#00937c", "#566d7a"];
+const routeColors = ["#e44143", "#2b73d4", "#009775", "#d98a18", "#8850a0"];
+const mapPaper = "#f5f7f8";
+const mapInk = "#19252d";
+const componentColors = ["#286cb9", "#e29b34", "#8898a5", "#b64d4c"];
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+const camera = {zoom: 1, targetZoom: 1, x: 0, y: 0};
+let zoomRequest = null;
+let hoveredStation = null;
+let drag = null;
+let drawRequest = null;
+let trainRequest = null;
+let trainDrawing = null;
+const trainPositions = [];
 const liveCases = new Map();
 const state = {
   view: "network", city: cities[0][0], preset: "standard", mechanism: "standard",
@@ -59,9 +69,9 @@ function rows(target, entries) {
 }
 
 function legend(target, entries) {
-  target.replaceChildren(...entries.map(([label, color, ring]) => {
+  target.replaceChildren(...entries.map(([label, color, shape]) => {
     const item = make("span");
-    const symbol = make("i", undefined, ring ? "ring" : undefined);
+    const symbol = make("i", undefined, shape);
     symbol.style.setProperty("--legend-color", color);
     item.append(symbol, document.createTextNode(label));
     return item;
@@ -70,12 +80,15 @@ function legend(target, entries) {
 
 function showView(view) {
   stopPlayback();
+  stopZoom();
   state.view = view;
   $("expand-map").hidden = view !== "network";
   for (const name of ["network", "compare", "learn"]) $(name).hidden = name !== view;
   for (const button of document.querySelectorAll("[data-view]")) {
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
   }
+  $("open-run").hidden = true;
+  hoveredStation = null;
   if (view === "network") {
     renderNetwork();
   } else if (view === "compare") {
@@ -84,12 +97,13 @@ function showView(view) {
   } else {
     renderExample();
   }
+  if (view !== "network") syncAnimation();
 }
 
 function syncNetworkControls() {
   const options = presets.flatMap(([id, label]) => {
     const item = findCase(state.city, id);
-    return item ? [[id, label + " " + item.budget]] : [];
+    return item ? [[id, label.replace("预算", "") + " " + item.budget]] : [];
   });
   if (liveCases.has(state.city)) options.push(["live", "自定义 " + findCase(state.city, "live").budget]);
   putOptions($("budget"), options, state.preset);
@@ -105,14 +119,16 @@ function syncNetworkControls() {
 
 function resetFrame() {
   stopPlayback();
+  $("changes").checked = false;
   state.frame = Math.max(0, currentMethod().frames.length - 1);
   state.line = null;
 }
 
 function stopPlayback() {
-  if (timer !== null) clearInterval(timer);
+  clearInterval(timer);
   timer = null;
-  $("play").textContent = "播放快照";
+  $("play").title = "播放快照";
+  $("play").setAttribute("aria-label", $("play").title);
   $("play").setAttribute("aria-pressed", "false");
 }
 
@@ -122,45 +138,137 @@ function setFrame(index) {
   renderFrame();
 }
 
-function play() {
-  if (timer !== null) {
-    stopPlayback();
-    return;
-  }
+function startPlayback() {
   const last = currentMethod().frames.length - 1;
   if (last < 1) return;
   if (state.frame === last) setFrame(0);
-  $("play").textContent = "暂停快照";
+  $("play").title = "暂停快照";
+  $("play").setAttribute("aria-label", $("play").title);
   $("play").setAttribute("aria-pressed", "true");
+  clearInterval(timer);
   timer = setInterval(() => {
     setFrame(state.frame + 1);
     if (state.frame >= last) stopPlayback();
-  }, 1400);
+  }, 1600 / Number($("speed").value));
+}
+
+function trackChanges(previous, frame) {
+  const key = ({u, v}) => u + "-" + v;
+  const before = new Set(previous.edges.map(key));
+  const after = new Set(frame.edges.map(key));
+  const added = frame.edges.filter(edge => !before.has(key(edge)));
+  const removed = previous.edges.filter(edge => !after.has(key(edge)));
+  return {added, removed};
+}
+
+function explainGeneration() {
+  stopPlayback();
+  const {population, generations} = currentCase().config;
+  const method = currentMethod();
+  $("generation-intro").textContent = "一代就是一批候选线网。第 0 代由 MST、需求贪心、蚁群方案和它们的变体组成，一共 " + population + " 张线网。";
+  $("generation-step").textContent = "从这一批选出 2 个优秀方案，再生成 " + (population - 2) +
+    " 个新方案，就得到下一代。生成新方案时，从两张线网中选取整条线路，再尝试插站或删站。" +
+    (method.id === "memetic" ? "增强版还会用模拟退火精修部分方案。" : "纯 GA 会断开初始环线，后续也不再成环。");
+  $("generation-record").textContent = "共更新 " + generations + " 轮，保存 " + method.frames.length +
+    " 个快照。点击代数可查看截至该代保留下来的最低分可行线网。没有更低分时，画面会保留上次的方案。";
+  $("generation-rows").replaceChildren(...method.frames.map(({generation, metrics}, index) => {
+    const row = make("tr");
+    if (index === state.frame) row.setAttribute("aria-current", "step");
+    const jump = make("button", "第 " + generation + " 代", "text-action");
+    jump.type = "button";
+    jump.addEventListener("click", () => {
+      $("generation-dialog").close();
+      setFrame(index);
+    });
+    const cell = make("td");
+    cell.append(jump);
+    row.append(cell, make("td", num(metrics.obj)), make("td", num(metrics.commute_min)),
+      make("td", num(metrics.served_pct, 1) + "%"), make("td", metrics.loops));
+    return row;
+  }));
+  $("generation-dialog").showModal();
+}
+
+function snapshotNote(method, frame) {
+  const previous = method.frames[state.frame - 1];
+  if (!previous) {
+    return "初始种群 · " + currentCase().config.population + " 个候选方案 · 最佳可行 J(G) " + num(frame.metrics.obj);
+  }
+  const {added, removed} = trackChanges(previous, frame);
+  const start = "较第 " + previous.generation + " 代";
+  if (previous.metrics.obj === frame.metrics.obj && !added.length && !removed.length) {
+    return start + " · 暂无更低分，保留原方案";
+  }
+  const score = "J(G) " + num(previous.metrics.obj) + " → " + num(frame.metrics.obj);
+  const track = added.length || removed.length ? "新增 " + added.length + " 段，移除 " + removed.length + " 段" : "调整线路组合";
+  const loops = previous.metrics.loops === frame.metrics.loops ? "" : " · 环线 " + previous.metrics.loops + " → " + frame.metrics.loops;
+  return start + " · " + score + " · " + track + loops;
+}
+
+function renderTimeline(method, frame) {
+  const max = Math.max(0, method.frames.length - 1);
+  $("frames").max = String(max);
+  $("frames").value = String(state.frame);
+  $("frames").disabled = max === 0;
+  $("back").disabled = state.frame === 0;
+  $("forward").disabled = state.frame >= max;
+  $("play").disabled = max === 0;
+  document.querySelector(".timeline").classList.toggle("static", max === 0);
+  $("frame-label").textContent = max ? "第 " + frame.generation + " 代"
+    : method.name + " · 最终方案 · " + method.evaluations.toLocaleString("zh-CN") + " 次评价";
+  $("frames").setAttribute("aria-valuetext", $("frame-label").textContent);
+  $("changes-option").hidden = !max;
+  $("changes").disabled = state.frame === 0;
+  if (!max) return;
+  $("frame-note").textContent = snapshotNote(method, frame);
+  $("progress").style.width = (100 * state.frame / max) + "%";
+  $("ticks").replaceChildren(...method.frames.map(({generation}, index) => {
+    const tick = make("span", generation);
+    tick.style.left = (100 * index / max) + "%";
+    tick.classList.toggle("passed", index <= state.frame);
+    tick.classList.toggle("current", index === state.frame);
+    return tick;
+  }));
 }
 
 function renderStation() {
-  const frame = currentFrame();
-  const item = currentCase().stations.find((station) => station.id === state.station);
-  if (!item) {
-    $("station-info").textContent = "点选地图或使用下拉框查看站点。";
+  const id = hoveredStation ?? state.station;
+  const info = $("station-info");
+  const point = mapPoints.get(id);
+  const item = currentCase().stations.find((station) => station.id === id);
+  info.hidden = !item || !point;
+  if (info.hidden) return;
+  const [x, y] = point;
+  const width = $("map").clientWidth;
+  const height = $("map").clientHeight;
+  if (x < 0 || x > width || y < 0 || y > height) {
+    info.hidden = true;
     return;
   }
+  const frame = currentFrame();
   const lines = frame.lines.filter((line) => line.stations.includes(item.id));
   const transfer = frame.transfers[item.id];
-  const flow = transfer?.flow ?? 0;
   const stationType = {circle: "住宅", triangle: "商业", square: "高校或科创", star: "枢纽"}[item.type];
   const detail = lines.length ? lines.map((line) => (line.id + 1) + " 号线").join("、") : "未接入";
-  $("station-info").replaceChildren(
-    make("strong", item.name),
-    document.createTextNode(" · " + stationType + " · " + detail + " · 换乘客流 " + num(flow, 1) + " 人次"
-      + (transfer?.overloaded ? " · 超载" : "")),
-  );
+  const title = item.name + " · " + stationType;
+  const description = detail + " · 换乘 " + num(transfer?.flow ?? 0, 1) + " 人次" + (transfer?.overloaded ? " · 超载" : "");
+  if (info.textContent !== title + description) {
+    info.replaceChildren(make("strong", title), document.createTextNode(description));
+  }
+  info.style.left = Math.max(8, Math.min(x - info.offsetWidth / 2, width - info.offsetWidth - 8)) + "px";
+  const above = y - info.offsetHeight - 20;
+  info.style.top = (above < document.querySelector(".map-head").offsetHeight + 12 ? y + 20 : above) + "px";
 }
 
 function renderMapLegend(frame) {
   if (!frame.lines.some(({id}) => id === state.line)) state.line = null;
-  const symbols = [["换乘站", mapInk, true], ["超载站", "#a03c34", true]];
-  if ($("overlay").checked && state.method !== "mst") symbols.push(["MST 参考", "#7d8076"]);
+  const symbols = [["换乘站", mapInk, "ring"], ["超载站", "#a03c34", "ring"]];
+  if ($("overlay").checked && state.method !== "mst") symbols.push(["MST 基线", "#7d8076"]);
+  if ($("changes").checked && state.frame > 0) {
+    const changes = trackChanges(currentMethod().frames[state.frame - 1], frame);
+    if (changes.added.length) symbols.push(["新增", "#087353"]);
+    if (changes.removed.length) symbols.push(["移除", "#b53836", "dashed"]);
+  }
   legend($("legend"), symbols);
   $("legend").prepend(...frame.lines.map(({id, loop}) => {
     const button = make("button", undefined, "line-key");
@@ -174,57 +282,82 @@ function renderMapLegend(frame) {
   }));
 }
 
+function renderMetrics(item, metrics) {
+  const baseline = methodIn(item, "mst");
+  const change = metrics.obj - baseline.metrics.obj;
+  $("objective").textContent = num(metrics.obj);
+  $("delta").textContent = state.method === "mst" ? "对照基线" : "较 MST " + signed(change);
+  $("delta").className = change < 0 ? "good" : change > 0 ? "bad" : "";
+  $("metrics-label").textContent = metrics.feasible ? "符合建设约束" : "超出建设约束";
+  $("metrics-label").classList.toggle("bad", !metrics.feasible);
+  rows($("key-metrics"), [["平均通勤", num(metrics.commute_min)], ["需求覆盖率", num(metrics.served_pct, 1)]]);
+  const [commute, coverage] = $("key-metrics").querySelectorAll("dd");
+  commute.append(make("small", "分钟"));
+  coverage.append(make("small", "%"));
+
+  const limits = [
+    ["建设造价", metrics.cost, item.budget, 1],
+    ["跨江区段", metrics.tunnels, item.max_tunnels, 0],
+  ];
+  rows($("limits"), limits.map(([name, used, limit, digits]) => [name, num(used, digits) + " / " + limit]));
+  limits.forEach(([, used, limit], index) => {
+    const meter = make("div", undefined, "meter");
+    const fill = make("i");
+    fill.style.width = Math.min(100, 100 * used / limit) + "%";
+    fill.classList.toggle("over", used > limit);
+    meter.append(fill);
+    $("limits").children[index].append(meter);
+  });
+
+  const failure = item.stations.find(({id}) => id === item.failure_station).name;
+  rows($("metrics-list"), [
+    ["环线", metrics.loops + " 条"],
+    ["超载换乘站", metrics.overloaded_hubs + " 座"],
+    [failure + "关闭后通勤", metrics.hub_fail_pct === null ? "仅测最终方案" : signed(metrics.hub_fail_pct) + "%"],
+  ]);
+  const parts = [
+    ["平均通勤", metrics.commute_min],
+    ["拥堵罚分", metrics.congestion_penalty],
+    ["锐角罚分", metrics.angle_penalty],
+    ["超限罚分", metrics.budget_penalty],
+  ];
+  rows($("components"), parts.map(([name, value]) => [name, num(value)]));
+  $("components").title = parts.map(([, value]) => num(value, 4)).join(" + ") + " ≈ " + num(metrics.obj, 4);
+  $("composition").replaceChildren();
+  parts.forEach(([, value], index) => {
+    $("components").children[index].style.setProperty("--part", componentColors[index]);
+    if (!value) return;
+    const segment = make("i");
+    segment.style.setProperty("--part", componentColors[index]);
+    segment.style.flexGrow = value;
+    $("composition").append(segment);
+  });
+}
+
 function renderFrame() {
   const item = currentCase();
   const method = currentMethod();
   const frame = currentFrame();
-  const metrics = frame.metrics;
-  const baseline = methodIn(item, "mst");
-  const change = metrics.obj - baseline.metrics.obj;
-  $("objective").textContent = num(metrics.obj);
-  $("delta").textContent = method.id === "mst" ? "当前为对照基线" : "较 MST " + signed(change);
-  $("delta").className = change < 0 ? "good" : change > 0 ? "bad" : "";
-  $("metrics-label").textContent = method.name + " · " + (metrics.feasible ? "符合建设限制" : "超出建设限制");
-  const failure = item.stations.find(({id}) => id === item.failure_station).name;
-  rows($("metrics-list"), [
-    ["平均通勤", num(metrics.commute_min) + " 分钟"],
-    ["地铁需求覆盖率", num(metrics.served_pct, 1) + "%"],
-    ["造价 / 预算", num(metrics.cost, 1) + " / " + item.budget],
-    ["过江隧道", metrics.tunnels + " / " + item.max_tunnels],
-    ["环线 / 超载站", metrics.loops + " / " + metrics.overloaded_hubs],
-    [failure + "关闭后", metrics.hub_fail_pct === null ? "未测" : signed(metrics.hub_fail_pct) + "%"],
-  ]);
-  rows($("components"), [
-    ["平均通勤", num(metrics.commute_min)],
-    ["拥堵罚分", num(metrics.congestion_penalty)],
-    ["锐角罚分", num(metrics.angle_penalty)],
-    ["超限罚分", num(metrics.budget_penalty)],
-  ]);
+  renderMetrics(item, frame.metrics);
   renderMapLegend(frame);
-  const max = Math.max(0, method.frames.length - 1);
-  $("frames").max = String(max);
-  $("frames").value = String(state.frame);
-  $("frames").disabled = max === 0;
-  $("back").disabled = state.frame === 0;
-  $("forward").disabled = state.frame >= max;
-  $("play").disabled = max === 0;
-  $("frame-label").textContent = frame.generation === undefined ? "最终方案" : "第 " + frame.generation + " 代";
-  $("map-caption").textContent = (item.geography ? "地理底图 · 模拟线网" : "线网示意") + " · " + frame.lines.length + " 条线路";
+  renderTimeline(method, frame);
+  const layer = item.geography ? "地理底图 · 模拟线网" : "线网示意";
+  $("city-summary").textContent = item.stations.length + " 站 · " + frame.lines.length + " 条线路 · " + layer;
   $("map-attribution").hidden = !item.geography;
-  renderStation();
-  drawMap(performance.now());
+  $("motion").disabled = $("changes").checked && state.frame > 0;
+  drawMap();
+  syncAnimation();
 }
 
 function renderNetwork() {
   const item = currentCase();
-  $("city-title").textContent = item.city_name;
-  $("city-summary").textContent = [
-    item.stations.length + " 站", "预算 " + item.budget, "隧道上限 " + item.max_tunnels,
-    "种子 " + item.config.seed, item.config.generations + " 代",
-  ].join(" / ");
+  $("city-title").setAttribute("aria-label", item.city_name);
+  $("config").textContent = currentMethod().name + " · 种子 " + item.config.seed
+    + (currentMethod().frames.length ? " · " + item.config.generations + " 代" : "");
   $("data-status").textContent = dataStatus(item);
   $("open-run").hidden = !localServer || Boolean(item.archived_from);
   $("overlay").disabled = state.method === "mst";
+  if ($("overlay").disabled) $("overlay").checked = false;
   renderFrame();
 }
 
@@ -301,12 +434,9 @@ function drawRiver(ctx, points, width, height, name, geographic = false) {
   }
   ctx.lineTo(...points.at(-1));
   ctx.lineCap = "round";
-  const strokeWidth = Math.max(geographic ? 14 : 29, Math.min(geographic ? 29 : 50, height * (geographic ? .05 : .091)));
-  ctx.strokeStyle = "#a6bac0";
-  ctx.lineWidth = strokeWidth + 2;
-  ctx.stroke();
-  ctx.strokeStyle = "#c0d1d4";
-  ctx.lineWidth = strokeWidth;
+  const strokeWidth = Math.max(geographic ? 16 : 29, Math.min(geographic ? 33 : 50, height * (geographic ? .047 : .075)));
+  ctx.strokeStyle = "#bfdeed";
+  ctx.lineWidth = strokeWidth * camera.zoom;
   ctx.stroke();
   const target = width * .76;
   let labelIndex = points.length - 2;
@@ -324,8 +454,8 @@ function drawRiver(ctx, points, width, height, name, geographic = false) {
   ctx.save();
   ctx.translate(x + (nx - x) * .23, y + (ny - y) * .23);
   ctx.rotate(Math.atan2(ny - y, nx - x));
-  ctx.fillStyle = "#42606a";
-  ctx.font = '600 12px "Microsoft YaHei UI", system-ui, sans-serif';
+  ctx.fillStyle = "#366a83";
+  ctx.font = '600 13px "Microsoft YaHei UI", system-ui, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(name, 0, 0);
@@ -341,14 +471,10 @@ function drawLake(ctx, lake, project) {
       ctx.closePath();
     }
   }
-  ctx.fillStyle = "#b4c9ce";
+  ctx.fillStyle = "#b4d9ed";
   ctx.fill("evenodd");
-  ctx.strokeStyle = "#7898a3";
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 1;
-  ctx.stroke();
   const [x, y] = project(...lake.label);
-  ctx.fillStyle = "#284c58";
+  ctx.fillStyle = "#275774";
   ctx.font = '650 14px "Microsoft YaHei UI", system-ui, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -356,64 +482,94 @@ function drawLake(ctx, lake, project) {
   return [x - 17, y - 9, x + 17, y + 9];
 }
 
-function drawNorth(ctx) {
-  ctx.fillStyle = "#61635a";
-  ctx.font = '600 11px "Microsoft YaHei UI", system-ui, sans-serif';
+function drawNorth(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = mapPaper;
+  ctx.fillRect(-11, -20, 22, 42);
+  ctx.font = '600 12px "Segoe UI", sans-serif';
   ctx.textAlign = "center";
-  ctx.fillText("北", 38, 49);
-  stroke(ctx, [[38, 75], [38, 55]], "#61635a", 1.25);
-  stroke(ctx, [[34, 60], [38, 55], [42, 60]], "#61635a", 1.25);
+  ctx.fillStyle = "#596873";
+  ctx.fillText("N", 0, -10);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(6, 18);
+  ctx.lineTo(0, 14);
+  ctx.lineTo(-6, 18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
-function drawStationLabels(ctx, markers, width, height, occupied) {
-  const font = width >= 1150 ? 15 : width >= 650 ? 13 : 11;
-  ctx.font = '600 ' + font + 'px "Microsoft YaHei UI", system-ui, sans-serif';
+// Keep the label clear of the approach tracks whenever space permits.
+function touchesTrack(points, x, y, halfWidth, halfHeight) {
+  return points.some(([ax, ay], i) => {
+    if (!i) return false;
+    const [bx, by] = points[i - 1];
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    return Math.abs(ax + dx * t - x) <= halfWidth + 2 && Math.abs(ay + dy * t - y) <= halfHeight + 2;
+  });
+}
+
+function drawStationLabels(ctx, markers, width, height, occupied, ribbons) {
+  const font = width >= 1200 ? 15 : width >= 1020 ? 14 : width >= 650 ? 13 : 12;
+  ctx.font = '550 ' + font + 'px "Microsoft YaHei UI", system-ui, sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const labelHeight = font / 2 + 2;
   for (const marker of markers) {
     const {x, y, selected, active, lines, name} = marker;
+    if (x < 0 || x > width || y < 0 || y > height) continue;
     if (!selected && (!active || (!lines.length && width < 900))) continue;
     const halfWidth = ctx.measureText(name).width / 2 + 2;
-    const distance = font + 4;
+    const d = font + 5;
     const candidates = [
-      [x, y + distance], [x, y - distance], [x + halfWidth + 13, y], [x - halfWidth - 13, y],
-      [x + halfWidth + 4, y + distance], [x - halfWidth - 4, y - distance],
+      [x, y + d], [x, y - d], [x + halfWidth + 12, y], [x - halfWidth - 12, y],
+      [x + halfWidth + 5, y + d], [x - halfWidth - 5, y + d],
+      [x + halfWidth + 5, y - d], [x - halfWidth - 5, y - d],
     ];
-    const spot = candidates.find(([cx, cy]) => {
+    const open = candidates.filter(([cx, cy]) => {
       const [l, t, r, b] = [cx - halfWidth, cy - labelHeight, cx + halfWidth, cy + labelHeight];
-      return l >= 5 && r <= width - 5 && t >= 29 && b <= height - 3
+      return l >= 5 && r <= width - 5 && t >= 5 && b <= height - 5
         && !occupied.some(([left, top, right, bottom]) => l < right && r > left && t < bottom && b > top)
-        && !markers.some((other) => other !== marker && l < other.x + 7 && r > other.x - 7
-          && t < other.y + 7 && b > other.y - 7);
+        && !markers.some((other) => other !== marker && l < other.x + 8 && r > other.x - 8
+          && t < other.y + 8 && b > other.y - 8);
     });
-    if (!spot && !selected) continue;
-    const [cx, cy] = spot ?? candidates[0];
+    if (!open.length) continue;
+    const spot = open.find(([cx, cy]) => !ribbons.some(({points, active}) =>
+      active && touchesTrack(points, cx, cy, halfWidth, labelHeight)));
+    const [cx, cy] = spot ?? open[0];
     occupied.push([cx - halfWidth, cy - labelHeight, cx + halfWidth, cy + labelHeight]);
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 4;
     ctx.lineJoin = "round";
     ctx.strokeStyle = mapPaper;
     ctx.strokeText(name, cx, cy);
-    ctx.fillStyle = selected ? "#245c50" : lines.length ? mapInk : "#666b63";
+    ctx.fillStyle = selected ? "#175e9d" : lines.length ? mapInk : "#67737c";
     ctx.fillText(name, cx, cy);
   }
 }
 
 function drawTrains(time) {
-  const drawing = fitCanvas($("trains"));
-  if (!drawing || !$("motion").checked) return;
-  const {ctx} = drawing;
+  if (!trainDrawing) return;
+  const {ctx} = trainDrawing;
+  // Each train occupies at most a 26 px square at any angle. Clear just its last position.
+  for (const [x, y] of trainPositions) ctx.clearRect(x - 16, y - 16, 32, 32);
+  trainPositions.length = 0;
+  if (!$("motion").checked || $("motion").disabled) return;
   for (const {id, loop, length, segments} of trainRoutes) {
     if (state.line !== null && id !== state.line) continue;
-    const phase = (time / Math.max(8200, length * 20) + id * .219) % 1;
+    const phase = (time / Math.max(9500, length / camera.zoom * 24) + id * .219) % 1;
     let position = (loop ? phase : 1 - Math.abs(2 * phase - 1)) * length;
     for (const {ax, ay, dx, dy, span} of segments) {
       if (position > span) {
         position -= span;
         continue;
       }
+      const x = ax + dx * position / span, y = ay + dy * position / span;
+      trainPositions.push([x, y]);
       ctx.save();
-      ctx.translate(ax + dx * position / span, ay + dy * position / span);
+      ctx.translate(x, y);
       ctx.rotate(Math.atan2(dy, dx));
       ctx.beginPath();
       ctx.roundRect(-10, -4.8, 20, 9.6, 2.6);
@@ -438,15 +594,26 @@ function drawMap(time = performance.now()) {
 
   const {ctx, width, height} = drawing;
   const item = currentCase(), frame = currentFrame();
-  const side = Math.max(26, Math.min(116, width * .087));
-  const top = height > 500 ? 43 : 34;
-  const bottom = height > 500 ? 35 : 27;
+  const side = Math.min(94, width * .09);
+  const header = document.querySelector(".map-head");
+  const footer = document.querySelector(".map-footer");
+  const top = header.offsetHeight + (width < 710 ? 28 : 2);
+  const bottom = footer.offsetHeight - 5;
   const usableHeight = height - top - bottom;
   const [worldWidth, worldHeight] = item.geography?.extent ?? [100, 100];
   const fit = Math.min((width - 2 * side) / worldWidth, usableHeight / worldHeight);
-  const project = item.geography
-    ? (x, y) => [(width - fit * worldWidth) / 2 + x * fit, top + (usableHeight + worldHeight * fit) / 2 - y * fit]
-    : (x, y) => [side + x * (width - 2 * side) / 100, height - bottom - y * usableHeight / 100];
+  const scaleX = (item.geography ? fit : (width - 2 * side) / worldWidth) * camera.zoom;
+  const scaleY = (item.geography ? fit : usableHeight / worldHeight) * camera.zoom;
+  camera.centerX = width / 2;
+  camera.centerY = top + usableHeight / 2;
+  const maxX = worldWidth * scaleX * (1 - 1 / camera.zoom) / 2;
+  const maxY = worldHeight * scaleY * (1 - 1 / camera.zoom) / 2;
+  camera.x = Math.max(-maxX, Math.min(maxX, camera.x));
+  camera.y = Math.max(-maxY, Math.min(maxY, camera.y));
+  const project = (x, y) => [
+    camera.centerX + camera.x + (x - worldWidth / 2) * scaleX,
+    camera.centerY + camera.y + (worldHeight / 2 - y) * scaleY,
+  ];
   const trackShape = item.geography ? (a, b) => [a, b] : schematicTrack;
   mapPoints = new Map(item.stations.map(({id, x, y}) => [id, project(x, y)]));
   const river = item.river.map(([x, y]) => project(x, y));
@@ -457,10 +624,19 @@ function drawMap(time = performance.now()) {
     }
     drawRiver(ctx, river, width, height, item.geography ? "钱塘江" : "跨江河道", Boolean(item.geography));
   }
-  const labelExclusions = [];
+  const labelExclusions = [[0, 0, width, header.offsetHeight], [0, height - bottom, width, height]];
+  const panel = $("map").getBoundingClientRect();
+  for (const selector of [".map-options", ".map-tools", "#map-attribution"]) {
+    const rect = document.querySelector(selector).getBoundingClientRect();
+    labelExclusions.push([rect.left - panel.left - 4, rect.top - panel.top - 4, rect.right - panel.left + 4, rect.bottom - panel.top + 4]);
+  }
   if (item.geography) {
-    labelExclusions.push(drawLake(ctx, item.geography.lake, project), [29, 38, 47, 80]);
-    drawNorth(ctx);
+    labelExclusions.push(drawLake(ctx, item.geography.lake, project));
+    if (width > 710) {
+      const northX = document.querySelector(".location").offsetLeft + 8;
+      drawNorth(ctx, northX, top + 38);
+      labelExclusions.push([northX - 10, top + 12, northX + 10, top + 60]);
+    }
   }
 
   const tracks = new Map();
@@ -490,7 +666,10 @@ function drawMap(time = performance.now()) {
     ctx.setLineDash([]);
   }
 
-  const weight = width >= 1100 ? 6.8 : 5.6;
+  const weight = (width >= 1100 ? 7.4 : 6.4) * Math.min(1.35, Math.sqrt(camera.zoom));
+  const changes = $("changes").checked && state.frame > 0
+    ? trackChanges(currentMethod().frames[state.frame - 1], frame) : null;
+  const compareTracks = changes && (changes.added.length || changes.removed.length);
   const ribbons = [];
   for (const [key, {u, v, owners}] of tracks) {
     const center = trackShape(mapPoints.get(u), mapPoints.get(v));
@@ -504,10 +683,20 @@ function drawMap(time = performance.now()) {
   ribbons.sort((a, b) => Number(a.active) - Number(b.active));
   for (const {points, active} of ribbons) stroke(ctx, points, mapPaper, active ? weight + 3 : weight + 1);
   for (const {id, points, active} of ribbons) {
-    ctx.globalAlpha = active ? 1 : .23;
+    ctx.globalAlpha = compareTracks ? .25 : active ? 1 : .23;
     stroke(ctx, points, routeColors[id % routeColors.length], weight);
   }
   ctx.globalAlpha = 1;
+  if (compareTracks) {
+    for (const {u, v} of changes.added) {
+      stroke(ctx, trackShape(mapPoints.get(u), mapPoints.get(v)), "#087353", weight);
+    }
+    ctx.setLineDash([6, 7]);
+    for (const {u, v} of changes.removed) {
+      stroke(ctx, trackShape(mapPoints.get(u), mapPoints.get(v)), "#b53836", 3.5);
+    }
+    ctx.setLineDash([]);
+  }
 
   trainRoutes = routes.map(({id, loop, edges}) => {
     const points = edges.flatMap(({key, forward}) => {
@@ -538,17 +727,19 @@ function drawMap(time = performance.now()) {
   });
   for (const {x, y, lines, active, congested, selected} of markers) {
     ctx.globalAlpha = active ? 1 : .36;
-    if (congested) circle(ctx, x, y, 12, "#edd1c8", "#a03c34", 1.7);
-    if (selected) circle(ctx, x, y, 15.2, "transparent", "#245c50", 2);
+    if (congested) circle(ctx, x, y, 13, "#fad7d1", "#bc3737", 1.7);
+    if (selected) circle(ctx, x, y, 15.2, "transparent", "#175e9d", 2);
     if (lines.length >= 2) {
-      circle(ctx, x, y, 8.2, mapPaper, mapInk, 2);
+      circle(ctx, x, y, 8.4, "#fff", mapInk, 2.3);
       circle(ctx, x, y, 3.1, mapInk);
     } else {
-      circle(ctx, x, y, lines.length ? 5 : 3.1, mapPaper, lines.length ? mapInk : "#929489", lines.length ? 2 : 1.25);
+      circle(ctx, x, y, lines.length ? 5.5 : 3.6, "#fff", lines.length ? mapInk : "#8997a1", lines.length ? 2.1 : 1.5);
     }
   }
   ctx.globalAlpha = 1;
-  drawStationLabels(ctx, markers.sort((a, b) => b.priority - a.priority), width, height, labelExclusions);
+  drawStationLabels(ctx, markers.sort((a, b) => b.priority - a.priority), width, height, labelExclusions, ribbons);
+  renderStation();
+  trainDrawing = fitCanvas($("trains"));
   drawTrains(time);
 }
 
@@ -557,18 +748,18 @@ function comparison() {
   const kind = $("experiment").value;
   const standard = findCase(city);
   if (kind === "method") {
-    const item = city === state.city && state.preset === "live" ? findCase(city, "live") : standard;
+    const item = city === state.city ? currentCase() : standard;
     return {item, rows: item.methods.map((method) => [method.name, method, item]),
-      focus: ["评价次数", (method) => String(method.evaluations)],
-      note: item.archived_from ? "早期抽象坐标下的原始结果，供课程算例回放。"
-        : "同一城市约束与评价器。关站增幅来自共同关闭基线选出的同一个站。"};
+      focus: ["评价次数", (method) => method.evaluations.toLocaleString("zh-CN")],
+      note: item.archived_from ? "早期手设坐标的原始结果，供算例回放。"
+        : "MST 基线从生成树抽取线路。各方法的评价次数不同，GA 和增强版的次数均不含前置蚁群搜索。"};
   }
   if (kind === "budget") {
     return {item: standard, rows: presets.map(([id, title]) => {
       const item = findCase(city, id);
       return [title + " " + item.budget, methodIn(item, "memetic"), item];
-    }), focus: ["过江隧道", (method) => String(method.metrics.tunnels)],
-    note: "三组均用 IM-SA-MA，只改变建设预算。各组使用相同种子、迭代参数、隧道上限和参考关站。"};
+    }), focus: ["跨江区段", (method) => String(method.metrics.tunnels)],
+    note: "三组均用 IM-SA-MA，只改变建设预算。跨江区段按站点对计数，多条线路共用同一区段只计一次。"};
   }
   if (kind === "feedback") {
     const off = findCase(city, "standard", "feedback-off");
@@ -576,14 +767,14 @@ function comparison() {
       ["反反馈开启", methodIn(standard, "aco"), standard],
       ["反反馈关闭", methodIn(off, "aco"), off],
     ], focus: ["峰值负载 (%)", (method) => num(method.metrics.max_edge_load * 100, 1)],
-    note: "保持预算、算法参数与随机种子，单独切换 ACO 的拥堵信息素衰减。"};
+    note: "只切换拥堵反反馈。它让蚂蚁少选过载区段，最后仍按整张线网的 J(G) 选优，峰值负载可能上升。"};
   }
   const off = findCase(city, "standard", "immune-off");
   return {item: standard, rows: [
     ["免疫开启", methodIn(standard, "memetic"), standard],
     ["免疫关闭", methodIn(off, "memetic"), off],
   ], focus: ["末代多样性", (method) => num(method.diversity.at(-1)?.[1], 3)],
-  note: "抗毁重排、初始线网、其他算子和种子保持相同。多样性采用种群的平均 Jaccard 距离。"};
+  note: "只切换免疫抑制。它降低相似线网被反复选中的机会，单次运行的多样性和分数仍会波动。"};
 }
 
 function syncCompareExperiments() {
@@ -597,19 +788,32 @@ function syncCompareExperiments() {
 function renderCompare() {
   const result = comparison();
   const {item} = result;
-  $("compare-summary").textContent = item.city_name + " · 种子 " + item.config.seed + " · 评价器采用同一口径";
-  $("table-desc").textContent = "覆盖率为地铁更快的 OD 需求占比";
+  const experiment = $("experiment").value;
+  const budget = experiment === "budget" ? "三档预算" : "预算 " + item.budget;
+  const setting = experiment === "method" ? [
+    !item.config.feedback && "ACO 反反馈关闭", !item.config.immune && "免疫关闭",
+  ].filter(Boolean).join("、") : "";
+  const failure = item.stations.find(station => station.id === item.failure_station).name;
+  $("compare-summary").textContent = [item.city_name, budget, "种子 " + item.config.seed, setting].filter(Boolean).join(" · ");
+  $("table-desc").textContent = "覆盖率按地铁更快的出行人次计算 · 关站增幅按关闭" + failure + "后的平均通勤计算";
   $("compare-note").textContent = result.note;
   $("focus-column").textContent = result.focus[0];
   $("data-status").textContent = dataStatus(item);
   const best = Math.min(...result.rows.map(([, method]) => method.metrics.obj));
-  $("compare-rows").replaceChildren(...result.rows.map(([label, method]) => {
+  $("compare-rows").replaceChildren(...result.rows.map(([label, method, source]) => {
     const m = method.metrics, row = make("tr");
     const fields = [
-      label, num(m.obj), num(m.commute_min), num(m.served_pct, 1), num(m.cost, 1),
+      num(m.obj), num(m.commute_min), num(m.served_pct, 1), num(m.cost, 1),
       num(m.hub_fail_pct, 1), result.focus[1](method),
     ];
-    fields.forEach((value, index) => row.append(make("td", value, index === 1 && m.obj === best ? "best-result" : undefined)));
+    const open = make("button", label, "text-action");
+    open.type = "button";
+    open.title = "在地图上查看该方案";
+    open.addEventListener("click", () => openNetwork(source, method.id));
+    const cell = make("td");
+    cell.append(open);
+    row.append(cell);
+    fields.forEach((value, index) => row.append(make("td", value, index === 0 && m.obj === best ? "best-result" : undefined)));
     return row;
   }));
   const max = Math.max(...result.rows.map(([, method]) => method.metrics.obj), 1);
@@ -620,7 +824,7 @@ function renderCompare() {
     header.append(make("span", label), make("strong", num(method.metrics.obj)));
     const bar = make("div", undefined, "bar");
     bar.style.width = (100 * method.metrics.obj / max) + "%";
-    if (method.metrics.obj !== best) bar.style.backgroundColor = "#a19f92";
+    if (method.metrics.obj !== best) bar.style.backgroundColor = "#aebcc6";
     row.append(header, bar);
     return row;
   }));
@@ -630,6 +834,7 @@ function renderCompare() {
     return values.length ? [[label, values]] : [];
   });
   $("history-title").textContent = useDiversity ? "种群多样性" : "搜索过程";
+  $("history-chart").setAttribute("aria-label", useDiversity ? "各代种群的平均 Jaccard 距离" : "各轮次或代次的累计最优目标值");
   $("history-caption").textContent = useDiversity
     ? "各代 Jaccard 平均距离，数值越大表示候选边集越分散"
     : "累计最好目标值。横轴按各算法的轮数或代数计";
@@ -648,12 +853,12 @@ function drawHistory(diversity = $("experiment").value === "immune") {
   const high = diversity ? 1 : Math.ceil(Math.max(...values.map(([, y]) => y)) + 1);
   const point = ([x, y]) => [47 + x / xMax * (width - 67), 14 + (high - y) / (high - low) * (height - 39)];
   ctx.font = '12px "Segoe UI", system-ui, sans-serif';
-  ctx.fillStyle = "#61635a";
+  ctx.fillStyle = "#58646d";
   ctx.textAlign = "right";
   for (let tick = 0; tick <= 4; tick += 1) {
     const value = low + (high - low) / 4 * tick;
     const [, y] = point([0, value]);
-    stroke(ctx, [[47, y], [width - 20, y]], "#d5d2c6", 1);
+    stroke(ctx, [[47, y], [width - 20, y]], "#e3e7ea", 1);
     ctx.fillText(num(value, diversity ? 2 : 1), 41, y + 4);
   }
   ctx.textAlign = "center";
@@ -667,18 +872,40 @@ function drawHistory(diversity = $("experiment").value === "immune") {
 function renderExample() {
   $("data-status").textContent = "";
   const mode = $("example").value;
-  const examples = {
-    direct: ["A 站厅", "→ 1 号线 A → B → C →", "C 站厅", "2.25 + 1.60 + 1.60 + 2.25 = 7.70 分钟"],
-    transfer: ["A 站厅", "→ 1 号线 A → B 站厅 → 2 号线 B → C →", "C 站厅", "7.70 + 4.50 = 12.20 分钟"],
-    off: ["A 站厅", "→ 1 号线 A → B", "C 站断连", "地铁不可达，按地面交通 5.2 ÷ 0.6 + 15 ≈ 23.67 分钟计。"],
+  document.querySelector(".mini-route").dataset.mode = mode;
+  const example = dataset.lesson[mode];
+  const [ab, bc, ac] = example.trips;
+  const paths = {
+    direct: "A → B → C，全程乘 1 号线",
+    transfer: "B 站 1 号线站台 → B 站厅 → B 站 2 号线站台",
+    off: "C 站未接入，A 到 C 全程走地面交通",
   };
-  const [start, tracks, end, result] = examples[mode];
-  $("example-figure").replaceChildren(...[start, tracks, end].map((text) => make("span", text)));
-  $("example-result").textContent = result;
+  const times = {
+    direct: "2.25 + 1.60 + 1.60 + 2.25",
+    transfer: num(dataset.lesson.direct.trips[2].minutes) + " + 2.25 + 2.25",
+    off: "5.2 ÷ 0.60 + 15",
+  };
+  $("example-figure").textContent = paths[mode];
+  $("example-result").textContent = "A → C 用时　" + times[mode] + (ac.rail ? " = " : " ≈ ") + num(ac.minutes) + " 分钟";
+  const description = example.trips.map(trip =>
+    trip.from + "→" + trip.to + "  " + trip.demand + " 人 × " + num(trip.minutes) + " 分钟");
+  $("example-trips").textContent = description.join("　 · 　") + "　 · 　B 站换乘 " + example.transfers + " 人次";
+  const demand = ab.demand + bc.demand + ac.demand;
+  $("example-total").textContent = "总耗时 ÷ " + demand + " 人次 = " + num(example.commute) +
+    " 分钟　　J(G) = " + num(example.commute) + " + 拥堵罚分 " + num(example.congestion) + " = " + num(example.objective);
+  const direct = dataset.lesson.direct;
+  const notes = {
+    direct: "两段各有 " + (ab.demand + ac.demand) + " 人次，超过每段容量的 85%，所以有拥堵罚分。",
+    transfer: "只有 A → C 的乘客要换线，平均通勤多了 " + ac.demand + " ÷ " + demand + " × " +
+      num(ac.minutes - direct.trips[2].minutes) + " = " + num(example.commute - direct.commute) + " 分钟。两段客流不变，拥堵罚分也相同。",
+    off: "去 C 站的 " + (ac.demand + bc.demand) + " 人次改走地面交通，用时仍计入平均通勤。",
+  };
+  $("example-note").textContent = notes[mode];
 }
 
 $("city").addEventListener("change", (event) => {
   state.city = event.target.value;
+  resetCamera();
   state.preset = "standard";
   state.mechanism = "standard";
   state.station = null;
@@ -705,39 +932,167 @@ $("method").addEventListener("change", (event) => {
   resetFrame();
   renderNetwork();
 });
-$("overlay").addEventListener("change", renderFrame);
-$("motion").addEventListener("change", () => drawTrains(performance.now()));
+$("overlay").addEventListener("change", () => {
+  $("changes").checked = false;
+  renderFrame();
+});
+$("changes").addEventListener("change", () => {
+  $("overlay").checked = false;
+  state.line = null;
+  renderFrame();
+});
+$("motion").addEventListener("change", syncAnimation);
+motionPreference.addEventListener("change", () => {
+  $("motion").checked = !motionPreference.matches;
+  syncAnimation();
+});
 $("legend").addEventListener("click", (event) => {
   const line = event.target.closest("button[data-line]");
   if (!line) return;
   const id = Number(line.dataset.line);
+  $("changes").checked = false;
+  $("motion").disabled = false;
   state.line = state.line === id ? null : id;
-  for (const button of $("legend").querySelectorAll("[data-line]")) {
-    button.setAttribute("aria-pressed", String(Number(button.dataset.line) === state.line));
-  }
+  renderMapLegend(currentFrame());
+  $("legend").querySelector('[data-line="' + id + '"]').focus({preventScroll: true});
+  syncAnimation();
   drawMap();
 });
-$("station").addEventListener("change", (event) => {
-  state.station = event.target.value === "" ? null : Number(event.target.value);
-  renderStation();
-  drawMap(performance.now());
-});
-$("map").addEventListener("click", (event) => {
-  const rect = event.target.getBoundingClientRect();
-  let best = 17;
-  state.station = null;
+function queueMapDraw() {
+  if (drawRequest !== null) return;
+  drawRequest = requestAnimationFrame((time) => {
+    drawRequest = null;
+    drawMap(time);
+  });
+}
+
+function updateMapControls() {
+  $("map").classList.toggle("zoomed", camera.targetZoom > 1);
+  $("zoom-in").disabled = camera.targetZoom >= 4;
+  $("zoom-fit").disabled = $("zoom-out").disabled = camera.targetZoom <= 1;
+}
+
+function stopZoom() {
+  cancelAnimationFrame(zoomRequest);
+  zoomRequest = null;
+  camera.targetZoom = camera.zoom;
+  updateMapControls();
+}
+
+function resetCamera() {
+  camera.zoom = 1;
+  camera.x = camera.y = 0;
+  hoveredStation = null;
+  $("map").classList.remove("over-station");
+  stopZoom();
+}
+
+function zoomAt(factor, x = camera.centerX, y = camera.centerY) {
+  const start = performance.now();
+  const initial = camera.zoom;
+  const target = Math.max(1, Math.min(4, camera.targetZoom * factor));
+  if (target === camera.targetZoom) return;
+  cancelAnimationFrame(zoomRequest);
+  camera.targetZoom = target;
+  hoveredStation = null;
+  updateMapControls();
+  function step(time) {
+    const elapsed = Math.max(0, time - start);
+    const progress = motionPreference.matches ? 1 : Math.min(1, elapsed / 160);
+    const zoom = target + (initial - target) * (1 - progress) ** 3;
+    const ratio = zoom / camera.zoom;
+    // Keep the map point under the cursor fixed while scaling.
+    camera.x = camera.x * ratio + (x - camera.centerX) * (1 - ratio);
+    camera.y = camera.y * ratio + (y - camera.centerY) * (1 - ratio);
+    camera.zoom = zoom;
+    drawMap(time);
+    zoomRequest = progress < 1 ? requestAnimationFrame(step) : null;
+  }
+  zoomRequest = requestAnimationFrame(step);
+}
+
+function stationAt(event) {
+  const rect = $("map").getBoundingClientRect();
+  let nearest = null;
+  let best = 16;
   for (const [id, [x, y]] of mapPoints) {
     const distance = Math.hypot(event.clientX - rect.left - x, event.clientY - rect.top - y);
     if (distance < best) {
-      state.station = id;
+      nearest = id;
       best = distance;
     }
   }
-  $("station").value = state.station ?? "";
-  renderStation();
-  drawMap(performance.now());
+  return nearest;
+}
+
+$("zoom-in").addEventListener("click", () => zoomAt(1.35));
+$("zoom-out").addEventListener("click", () => zoomAt(1 / 1.35));
+$("zoom-fit").addEventListener("click", () => zoomAt(1 / camera.targetZoom));
+$("map").addEventListener("wheel", (event) => {
+  if (event.ctrlKey || event.metaKey || !event.deltaY) return;
+  event.preventDefault();
+  const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+  zoomAt(Math.exp(-Math.max(-160, Math.min(160, delta)) * .002), event.offsetX, event.offsetY);
+}, {passive: false});
+
+$("station").addEventListener("change", (event) => {
+  stopZoom();
+  state.station = event.target.value === "" ? null : Number(event.target.value);
+  hoveredStation = null;
+  if (state.station !== null && camera.zoom > 1) {
+    const [x, y] = mapPoints.get(state.station);
+    camera.x += camera.centerX - x;
+    camera.y += camera.centerY - y;
+  }
+  drawMap();
 });
-$("play").addEventListener("click", play);
+$("map").addEventListener("pointerdown", (event) => {
+  if (event.button || !event.isPrimary) return;
+  stopZoom();
+  drag = {pointer: event.pointerId, x: event.clientX, y: event.clientY, startX: camera.x, startY: camera.y};
+  $("map").setPointerCapture(event.pointerId);
+});
+$("map").addEventListener("pointermove", (event) => {
+  if (drag) {
+    if (drag.pointer !== event.pointerId || camera.zoom <= 1) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    hoveredStation = null;
+    $("map").classList.remove("over-station");
+    $("map").classList.add("dragging");
+    camera.x = drag.startX + dx;
+    camera.y = drag.startY + dy;
+    queueMapDraw();
+    return;
+  }
+  const id = stationAt(event);
+  if (hoveredStation === id) return;
+  hoveredStation = id;
+  $("map").classList.toggle("over-station", id !== null);
+  renderStation();
+});
+$("map").addEventListener("pointerleave", () => {
+  hoveredStation = null;
+  $("map").classList.remove("over-station");
+  renderStation();
+});
+$("map").addEventListener("pointerup", (event) => {
+  if (drag?.pointer !== event.pointerId || drag.moved) return;
+  const id = stationAt(event);
+  state.station = state.station === id ? null : id;
+  hoveredStation = null;
+  $("station").value = state.station ?? "";
+  drawMap();
+});
+$("map").addEventListener("lostpointercapture", () => {
+  drag = null;
+  $("map").classList.remove("dragging");
+});
+$("play").addEventListener("click", () => timer === null ? startPlayback() : stopPlayback());
+$("speed").addEventListener("change", () => {
+  if (timer !== null) startPlayback();
+});
 $("back").addEventListener("click", () => { stopPlayback(); setFrame(state.frame - 1); });
 $("forward").addEventListener("click", () => { stopPlayback(); setFrame(state.frame + 1); });
 $("frames").addEventListener("input", (event) => { stopPlayback(); setFrame(Number(event.target.value)); });
@@ -747,23 +1102,44 @@ $("compare-city").addEventListener("change", () => {
 });
 $("experiment").addEventListener("change", renderCompare);
 $("example").addEventListener("change", renderExample);
-const loopCase = dataset.cases.find((item) => methodIn(item, "memetic").frames.some((frame) => frame.metrics.loops > 0));
-$("open-loop").hidden = !loopCase;
-$("open-loop").addEventListener("click", () => {
-  state.city = loopCase.city;
-  state.preset = loopCase.preset;
-  state.mechanism = loopCase.mechanism;
-  state.method = "memetic";
+$("explain-generation").addEventListener("click", explainGeneration);
+
+function openNetwork(item, method, frame = null, comparePrevious = false) {
+  resetCamera();
+  if ($("network").classList.contains("map-expanded")) $("expand-map").click();
+  state.city = item.city;
+  state.preset = item.preset;
+  state.mechanism = item.mechanism;
+  state.method = method;
   state.station = null;
-  state.line = null;
-  state.frame = currentMethod().frames.findIndex((frame) => frame.metrics.loops > 0);
-  $("city").value = loopCase.city;
-  $("compare-city").value = loopCase.city;
+  resetFrame();
+  if (frame !== null) state.frame = frame;
+  $("overlay").checked = false;
+  $("changes").checked = comparePrevious;
+  $("city").value = $("compare-city").value = item.city;
   syncNetworkControls();
   showView("network");
+}
+
+$("open-evolution").addEventListener("click", () => openNetwork(findCase("hangzhou"), "memetic", 0));
+function firstNewLoop(item) {
+  return methodIn(item, "memetic").frames.findIndex((frame, index, frames) =>
+    index > 0 && frames[index - 1].metrics.loops === 0 && frame.metrics.loops > 0);
+}
+const loopCase = dataset.cases.find(item => item.mechanism === "standard" && firstNewLoop(item) > 0)
+  ?? dataset.cases.find(item => firstNewLoop(item) > 0);
+$("open-loop").hidden = !loopCase;
+$("open-loop").addEventListener("click", () => {
+  openNetwork(loopCase, "memetic", firstNewLoop(loopCase), true);
 });
 for (const button of document.querySelectorAll("[data-view]")) {
-  button.addEventListener("click", () => showView(button.dataset.view));
+  button.addEventListener("click", () => {
+    if (button.dataset.view === "compare" && state.view === "network") {
+      $("compare-city").value = state.city;
+      $("experiment").value = "method";
+    }
+    showView(button.dataset.view);
+  });
 }
 for (const button of document.querySelectorAll("[data-open-experiment]")) {
   button.addEventListener("click", () => {
@@ -777,7 +1153,30 @@ document.querySelector(".brand").addEventListener("click", (event) => { event.pr
 $("expand-map").addEventListener("click", () => {
   const expanded = $("network").classList.toggle("map-expanded");
   $("expand-map").setAttribute("aria-pressed", String(expanded));
-  $("expand-map").textContent = expanded ? "显示指标" : "专注地图";
+  $("expand-map").querySelector("span").textContent = expanded ? "显示指标" : "专注地图";
+});
+document.addEventListener("keydown", (event) => {
+  if (state.view !== "network" || document.querySelector("dialog[open]") || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.key === "Escape") {
+    if (state.station !== null || state.line !== null || hoveredStation !== null) {
+      state.station = state.line = hoveredStation = null;
+      $("station").value = "";
+      renderFrame();
+    } else if (camera.zoom > 1) {
+      resetCamera();
+      drawMap();
+    } else if ($("network").classList.contains("map-expanded")) {
+      $("expand-map").click();
+    }
+    return;
+  }
+  if (event.target !== document.body || currentMethod().frames.length < 2) return;
+  if (event.code === "Space") {
+    event.preventDefault();
+    if (!event.repeat) $("play").click();
+  }
+  if (event.key === "ArrowLeft") $("back").click();
+  if (event.key === "ArrowRight") $("forward").click();
 });
 $("download").addEventListener("click", () => {
   const {item, rows: selected, note} = comparison();
@@ -800,6 +1199,8 @@ $("download").addEventListener("click", () => {
 $("open-run").addEventListener("click", () => {
   $("live-budget").value = currentCase().budget;
   $("seed").value = currentCase().config.seed;
+  $("live-feedback").checked = currentCase().config.feedback;
+  $("live-immune").checked = currentCase().config.immune;
   $("run-status").textContent = "";
   $("run-dialog").showModal();
 });
@@ -808,7 +1209,7 @@ $("run-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   $("run-submit").disabled = true;
   $("close-run").disabled = true;
-  $("run-status").textContent = "正在计算，通常几秒到十几秒。";
+  $("run-status").textContent = "正在本机计算五种方案，请稍候。";
   try {
     const response = await fetch("/api/run", {
       method: "POST", headers: {"Content-Type": "application/json"},
@@ -839,17 +1240,34 @@ $("run-dialog").addEventListener("cancel", (event) => {
   if ($("run-submit").disabled) event.preventDefault();
 });
 
-const resize = new ResizeObserver(() => { drawMap(performance.now()); drawHistory(); });
+const resize = new ResizeObserver(() => {
+  if (state.view === "network") drawMap();
+  if (state.view === "compare") drawHistory();
+});
 resize.observe($("map"));
 resize.observe($("history-chart"));
+
 function animate(time) {
-  if (state.view === "network" && $("motion").checked && !document.hidden) drawTrains(time);
-  requestAnimationFrame(animate);
+  drawTrains(time);
+  trainRequest = requestAnimationFrame(animate);
 }
+
+function syncAnimation() {
+  cancelAnimationFrame(trainRequest);
+  trainRequest = null;
+  if (state.view !== "network" || document.hidden) return;
+  if ($("motion").checked && !$("motion").disabled) trainRequest = requestAnimationFrame(animate);
+  else drawTrains(performance.now());
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopPlayback();
+  syncAnimation();
+});
 putOptions($("city"), cities, state.city);
 putOptions($("compare-city"), cities, state.city);
-$("motion").checked = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+$("motion").checked = !motionPreference.matches;
+resetCamera();
 resetFrame();
 syncNetworkControls();
 showView("network");
-requestAnimationFrame(animate);

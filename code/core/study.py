@@ -115,7 +115,7 @@ def run_study(
     methods.append(MethodResult("aco", "拥堵反反馈 ACO" if config.feedback else "ACO（反反馈关闭）",
                                 network, result, time.perf_counter() - start, evaluator.calls - calls, history))
 
-    # Both evolutionary variants get the same parents and a common generation budget.
+    # Both receive the same seed networks. The GA without the loop operator opens seed loops.
     seeds = [method.network for method in methods]
     for key, label, enhanced in (("ga", "纯 GA", False), ("memetic", "IM-SA-MA", True)):
         start, calls = time.perf_counter(), evaluator.calls

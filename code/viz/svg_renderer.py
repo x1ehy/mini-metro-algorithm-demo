@@ -7,7 +7,7 @@ import math
 from html import escape
 from typing import Dict, List, Tuple
 
-from core.city_model import City, Station
+from core.city_model import City
 from core.evaluator import EvalResult, LINE_COLORS, MetroNetwork
 
 
@@ -23,56 +23,44 @@ def _map_xy(
     return sx, sy
 
 
-def _station_svg(st: Station, sx: float, sy: float, is_transfer: bool, overload_ratio: float) -> str:
-    parts: List[str] = []
-    # Congestion halo if overloaded
-    if overload_ratio > 1.0:
-        r_halo = 15.0 + min(overload_ratio - 1.0, 1.5) * 10.0
-        parts.append(
-            f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="{r_halo:.1f}" '
-            f'fill="#E63946" fill-opacity="0.22" stroke="#E63946" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="3,2"/>'
-        )
-    # Transfer hub subtle ring
-    if is_transfer:
-        parts.append(
-            f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="11.2" fill="#F7F5F0" stroke="#222222" stroke-width="2.0"/>'
-        )
+def _station_layer(city: City, ev: EvalResult, project) -> list[str]:
+    """Place labels outside station markers and previously placed text on each slide."""
+    points = [project(st.x, st.y) for st in city.stations]
+    busy = [(x - 10, y - 10, x + 10, y + 10) for x, y in points]
+    if city.geography:
+        x, y = project(*city.geography["lake"]["label"])
+        busy.append((x - 14, y - 14, x + 14, y + 6))
+    marks, labels = [], []
+    for st in sorted(city.stations, key=lambda s: -ev.station_transfers[s.id]):
+        x, y = points[st.id]
+        lines = ev.station_lines[st.id]
+        ink = "#19252D" if lines else "#8896A3"
+        radius = 7.0 if len(lines) > 1 else 5.0
+        dot = f'cx="{x:.1f}" cy="{y:.1f}"'
+        marks.append(f'<g><title>{escape(st.name)}</title>')
+        if ev.station_transfers[st.id] > 1350.0:
+            marks.append(f'<circle {dot} r="11" fill="#FCE7E4" stroke="#B53836" stroke-width="2"/>')
+        marks.append(f'<circle {dot} r="{radius}" fill="white" stroke="{ink}" stroke-width="2.2"/>')
+        if len(lines) > 1:
+            marks.append(f'<circle {dot} r="2.6" fill="{ink}"/>')
+        marks.append('</g>')
 
-    sw = "2.5"
-    fill = "#FFFFFF"
-    stroke = "#1D1D1F"
-    if st.stype == "circle":
-        parts.append(f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="6.8" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>')
-    elif st.stype == "square":
-        parts.append(
-            f'<rect x="{sx - 6.2:.1f}" y="{sy - 6.2:.1f}" width="12.4" height="12.4" rx="1.5" '
-            f'fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>'
-        )
-    elif st.stype == "triangle":
-        r = 8.2
-        pts = [
-            (sx, sy - r),
-            (sx - r * 0.88, sy + r * 0.68),
-            (sx + r * 0.88, sy + r * 0.68),
-        ]
-        pstr = " ".join(f"{px:.1f},{py:.1f}" for px, py in pts)
-        parts.append(f'<polygon points="{pstr}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>')
-    else:  # star hub
-        pts = []
-        for k in range(10):
-            ang = -math.pi / 2.0 + k * math.pi / 5.0
-            rad = 9.2 if k % 2 == 0 else 4.3
-            pts.append((sx + rad * math.cos(ang), sy + rad * math.sin(ang)))
-        pstr = " ".join(f"{px:.1f},{py:.1f}" for px, py in pts)
-        parts.append(f'<polygon points="{pstr}" fill="#FFF8E1" stroke="{stroke}" stroke-width="2.2" stroke-linejoin="round"/>')
-
-    # Crisp label with paper halo
-    parts.append(
-        f'<text x="{sx:.1f}" y="{sy + 18.5:.1f}" text-anchor="middle" '
-        f'font-family="PingFang SC, Helvetica Neue, Arial, sans-serif" font-size="10.5" font-weight="600" '
-        f'fill="#2B2D42" stroke="#F7F5F0" stroke-width="3.2" paint-order="stroke">{st.name}</text>'
-    )
-    return "\n".join(parts)
+        half = len(st.name) * 6.2 + 2
+        side = half + 15
+        for dx, dy in ((0, 19), (0, -19), (side, 0), (-side, 0), (side, 15), (-side, 15),
+                       (side, -15), (-side, -15)):
+            cx, cy = x + dx, y + dy
+            box = (cx - half, cy - 8, cx + half, cy + 8)
+            if any(box[0] < r and box[2] > l and box[1] < b and box[3] > t for l, t, r, b in busy):
+                continue
+            busy.append(box)
+            labels.append(
+                f'<text x="{cx:.1f}" y="{cy + 4:.1f}" text-anchor="middle" font-size="12" '
+                f'font-weight="600" fill="{ink}" stroke="white" stroke-width="3" '
+                f'paint-order="stroke">{escape(st.name)}</text>'
+            )
+            break
+    return marks + labels
 
 
 def _render_panel_svg(
@@ -87,25 +75,20 @@ def _render_panel_svg(
     ph: float,
 ) -> str:
     elems: List[str] = []
-    # Panel background card
-    elems.append(
-        f'<rect x="{ox:.1f}" y="{oy:.1f}" width="{pw:.1f}" height="{ph:.1f}" rx="14" '
-        f'fill="#F7F5F0" stroke="#DDD8CE" stroke-width="1.5"/>'
-    )
-
-    # Header bar
-    elems.append(
-        f'<text x="{ox + 22:.1f}" y="{oy + 30:.1f}" font-family="PingFang SC, Helvetica Neue, sans-serif" '
-        f'font-size="16" font-weight="700" fill="#1D1D1F">{title}</text>'
-    )
-    elems.append(
-        f'<text x="{ox + 22:.1f}" y="{oy + 50:.1f}" font-family="PingFang SC, Helvetica Neue, sans-serif" '
-        f'font-size="11.5" fill="#5C6270">{subtitle}</text>'
-    )
+    served = sum(bool(lines) for lines in ev.station_lines.values())
+    line_count = sum(len(line.stations) >= 2 for line in net.lines)
+    elems.extend([
+        f'<rect x="{ox}" y="{oy}" width="{pw}" height="{ph}" rx="12" fill="white"/>',
+        f'<text x="{ox + 24}" y="{oy + 33}" font-size="19" font-weight="700">{title}</text>',
+        f'<text x="{ox + 24}" y="{oy + 57}" font-size="14" fill="#506273">'
+        f'{subtitle} · {line_count} 条线路 · 接入 {served} / {city.n} 站</text>',
+        f'<text x="{ox + pw - 24}" y="{oy + 41}" text-anchor="end" font-size="25" font-weight="700">'
+        f'J(G)　{ev.objective:.2f}</text>',
+    ])
 
     # Map viewport inside panel
-    map_oy = oy + 58.0
-    map_ph = ph - 118.0
+    map_oy = oy + 65.0
+    map_ph = ph - 130.0
     extent = city.geography["extent"] if city.geography else None
 
     def map_point(x: float, y: float) -> Tuple[float, float]:
@@ -158,7 +141,8 @@ def _render_panel_svg(
             idx = owners.index(ln.line_id)
             offset = (idx - (len(owners) - 1) * 0.5) * 5.2
 
-            su, sv = city.stations[u], city.stations[v]
+            # Orient shared tracks consistently even if the lines run in opposite directions.
+            su, sv = city.stations[ek[0]], city.stations[ek[1]]
             x1, y1 = map_point(su.x, su.y)
             x2, y2 = map_point(sv.x, sv.y)
             dx, dy = x2 - x1, y2 - y1
@@ -180,28 +164,21 @@ def _render_panel_svg(
                 f'stroke="{color}" stroke-width="5.2" stroke-linecap="round"/>'
             )
 
-    # Draw stations on top
-    for st in city.stations:
-        sx, sy = map_point(st.x, st.y)
-        is_transfer = len(ev.station_lines.get(st.id, [])) >= 2
-        ov_ratio = ev.station_transfers.get(st.id, 0.0) / 1350.0
-        elems.append(_station_svg(st, sx, sy, is_transfer, ov_ratio))
-
-    # Bottom KPI Metrics strip
-    by = oy + ph - 48.0
-    elems.append(
-        f'<rect x="{ox + 16:.1f}" y="{by:.1f}" width="{pw - 32:.1f}" height="36" rx="8" fill="#ECE7DC"/>'
-    )
-    loops = sum(1 for ln in net.lines if ln.is_loop)
-    headline = (f"J(G) {ev.objective:.2f}  ·  通勤 {ev.avg_commute_min:.2f} min  ·  "
-                f"地铁需求覆盖率 {ev.served_ratio * 100:.1f}%")
-    detail = (f"造价 {ev.total_cost:.1f}/{city.budget_max:.0f}  ·  "
-              f"过江隧道 {ev.num_tunnels}/{city.max_tunnels}  ·  环线 {loops}  ·  超载站 {ev.overloaded_hubs}")
-    for offset, text in ((15, headline), (30, detail)):
-        elems.append(
-            f'<text x="{ox + pw * 0.5:.1f}" y="{by + offset:.1f}" text-anchor="middle" '
-            f'font-family="Microsoft YaHei UI, sans-serif" font-size="11.5" font-weight="600" fill="#1D1D1F">{text}</text>'
-        )
+    elems.extend(_station_layer(city, ev, map_point))
+    by = oy + ph - 66
+    stats = [
+        ("平均通勤", f"{ev.avg_commute_min:.2f} 分钟"),
+        ("需求覆盖率", f"{ev.served_ratio:.1%}"),
+        ("造价 / 预算", f"{ev.total_cost:.1f} / {city.budget_max:.0f}"),
+        ("跨江区段", f"{ev.num_tunnels} / {city.max_tunnels}"),
+        ("环线", str(sum(line.is_loop for line in net.lines))),
+        ("超载换乘站", str(ev.overloaded_hubs)),
+    ]
+    elems.append(f'<path d="M {ox+20} {by} h {pw-40}" stroke="#DFE6EB"/>')
+    for i, (label, value) in enumerate(stats):
+        x = ox + (i + 0.5) * pw / len(stats)
+        elems.append(f'<text x="{x}" y="{by+23}" text-anchor="middle" fill="#506273" font-size="13">{label}</text>')
+        elems.append(f'<text x="{x}" y="{by+47}" text-anchor="middle" font-size="16" font-weight="700">{value}</text>')
     return "\n".join(elems)
 
 
@@ -213,93 +190,54 @@ def render_comparison_svg(
     opt_ev: EvalResult,
     history: List[Tuple[int, float, float]],
     out_path: str,
+    snapshot_generations: list[int] | None = None,
 ) -> None:
-    """Renders side-by-side Mini Metro comparison (MST Baseline vs Memetic-SA) + Convergence Chart."""
-    total_w = 1320
-    total_h = 820
-    pw = 630
-    ph = 600
-
-    parts: List[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="{total_h}" viewBox="0 0 {total_w} {total_h}">',
-        f'<rect width="{total_w}" height="{total_h}" fill="#EAE5DB"/>',
-        '<text x="660" y="34" text-anchor="middle" font-family="PingFang SC, Helvetica Neue, sans-serif" '
-        f'font-size="20" font-weight="800" fill="#1D1D1F">Mini Metro · {escape(city.name)} · 线网对照</text>',
+    """A widescreen comparison, with the same replay markers as the offline exhibit."""
+    title = city.name.split("(")[-1].rstrip(")") if "(" in city.name else city.name
+    if city.name.startswith("Hangzhou"):
+        title = "杭州" + title
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" '
+        'font-family="Microsoft YaHei UI, PingFang SC, sans-serif" fill="#19252D">',
+        '<rect width="1440" height="810" fill="#F1F5F7"/>',
+        f'<text x="36" y="36" font-size="22" font-weight="700">{escape(title)}　线网对照</text>',
+        '<text x="720" y="35" text-anchor="middle" font-size="14" fill="#465B6B">'
+        '模拟线网　·　带圆心为换乘站　·　红圈为超载站　·　灰色为未接入站</text>',
     ]
     if city.geography:
         parts.append(
             '<a href="https://www.openstreetmap.org/copyright">'
-            '<text x="1280" y="34" text-anchor="end" font-size="11" fill="#5C6270">© OpenStreetMap 贡献者</text></a>'
+            '<text x="1404" y="35" text-anchor="end" font-size="12" fill="#506273">© OpenStreetMap 贡献者</text></a>'
         )
-
-    parts.append(
-        _render_panel_svg(
-            city,
-            mst_net,
-            mst_ev,
-            "Baseline: Kruskal MST 骨干网 (Lec.8)",
-            "按建设造价构建骨干树，再拆分为线路",
-            20,
-            52,
-            pw,
-            ph,
-        )
-    )
-    parts.append(
-        _render_panel_svg(
-            city,
-            opt_net,
-            opt_ev,
-            "Proposed: 免疫混合 Memetic + SA 引擎 (Lec.12-15)",
-            "在建设限制内比较通勤、拥堵与综合目标",
-            670,
-            52,
-            pw,
-            ph,
-        )
-    )
-
-    # Bottom convergence curve panel
-    cy = 668
-    ch = 136
-    cw = 1280
-    parts.append(
-        f'<rect x="20" y="{cy}" width="{cw}" height="{ch}" rx="12" fill="#F7F5F0" stroke="#DDD8CE" stroke-width="1.5"/>'
-    )
-    parts.append(
-        f'<text x="42" y="{cy + 24}" font-family="PingFang SC, Helvetica Neue, sans-serif" '
-        f'font-size="13.5" font-weight="700" fill="#1D1D1F">Memetic-SA 进化收敛曲线 (综合目标函数 J(G) vs 迭代代数)</text>'
-    )
+    parts.extend([
+        _render_panel_svg(city, mst_net, mst_ev, "Kruskal MST　低造价基线", "从最小生成树抽取线路",
+                          20, 54, 690, 580),
+        _render_panel_svg(city, opt_net, opt_ev, "IM-SA-MA　增强搜索", "在预算和跨江限制内优化",
+                          730, 54, 690, 580),
+        '<rect x="20" y="650" width="1400" height="146" rx="12" fill="white"/>',
+        '<text x="44" y="679" font-size="17" font-weight="700">IM-SA-MA　截至各代的最低可行分数</text>',
+    ])
     if len(history) >= 2:
-        max_gen = max(h[0] for h in history) or 1
+        max_gen = history[-1][0]
         ys = [h[1] for h in history]
-        y_min, y_max = min(ys) * 0.96, max(ys) * 1.03
-        span = max(y_max - y_min, 1e-3)
-        gx0, gx1 = 80.0, 1250.0
-        gy0, gy1 = cy + 38.0, cy + ch - 22.0
-
-        # Grid lines
-        for frac in (0.0, 0.5, 1.0):
-            yy = gy1 - frac * (gy1 - gy0)
-            val = y_min + frac * span
-            parts.append(f'<line x1="{gx0}" y1="{yy:.1f}" x2="{gx1}" y2="{yy:.1f}" stroke="#E0DAD0" stroke-width="1"/>')
-            parts.append(
-                f'<text x="{gx0 - 8}" y="{yy + 4:.1f}" text-anchor="end" font-family="Menlo, monospace" font-size="10" fill="#666">{val:.1f}</text>'
-            )
-
-        pts = []
-        for g, obj, _ in history:
-            px = gx0 + (g / max_gen) * (gx1 - gx0)
-            py = gy1 - ((obj - y_min) / span) * (gy1 - gy0)
-            pts.append(f"{px:.1f},{py:.1f}")
+        low, high = min(ys), max(ys)
+        span = max(high - low, 1e-3)
+        points = {g: (92 + 1260 * g / max_gen, 755 - 54 * (obj - low) / span) for g, obj, _ in history}
         parts.append(
-            f'<polyline points="{" ".join(pts)}" fill="none" stroke="#1D70B8" stroke-width="3.0" stroke-linejoin="round"/>'
+            f'<text x="1396" y="679" text-anchor="end" font-size="17" font-weight="700" fill="#087353">'
+            f'第 0 代　{ys[0]:.2f}　→　第 {max_gen} 代　{ys[-1]:.2f}</text>'
         )
-        # Mark start & end
-        parts.append(
-            f'<text x="{gx1 - 6}" y="{gy0 + 14}" text-anchor="end" font-family="Menlo, monospace" font-size="11.5" font-weight="700" fill="#2A9D8F">'
-            f'Start Obj: {history[0][1]:.2f} -> Final Obj: {history[-1][1]:.2f} (Avg Commute: {opt_ev.avg_commute_min:.2f} min)</text>'
-        )
+        for value in sorted({low, high}):
+            y = 755 - 54 * (value - low) / span
+            parts.append(f'<path d="M 92 {y} H 1352" stroke="#DCE5EB"/>')
+            parts.append(f'<text x="77" y="{y+4}" text-anchor="end" font-size="13" fill="#506273">{value:.2f}</text>')
+        polyline = " ".join(f"{x:.1f},{y:.1f}" for x, y in points.values())
+        parts.append(f'<polyline points="{polyline}" fill="none" stroke="#236AB7" stroke-width="3" stroke-linejoin="round"/>')
+        for g in snapshot_generations or [0, max_gen]:
+            x, y = points[g]
+            parts.append(f'<path d="M {x:.1f} {y:.1f} V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>')
+            parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>')
+            parts.append(f'<text x="{x:.1f}" y="782" text-anchor="middle" font-size="14">第 {g} 代</text>')
 
     parts.append("</svg>")
     with open(out_path, "w", encoding="utf-8") as f:

@@ -26,13 +26,14 @@ def main() -> None:
     html = out_dir / f"demo_{args.city}_live.html"
 
     baseline, best = methods[0], methods[-1]
-    render_comparison_svg(city, baseline.network, baseline.result, best.network, best.result, best.history, svg)
+    render_comparison_svg(city, baseline.network, baseline.result, best.network, best.result, best.history, svg,
+                          [generation for generation, _, _ in best.snapshots])
     snapshots = [(method.label, method.network, method.result) for method in methods[:-1]]
     snapshots.extend((f"IM-SA-MA 第 {g} 代", net, ev) for g, net, ev in best.snapshots)
     render_interactive_html(city, snapshots, html)
 
-    print(f"{city.name} · 预算 {city.budget_max:g} · 隧道上限 {city.max_tunnels} · 关站 {city.stations[failure_station].name}")
-    print("方法 | J(G) | 通勤(min) | 需求覆盖率 | 造价 | 隧道 | 关站增幅")
+    print(f"{city.name} · 预算 {city.budget_max:g} · 跨江区段上限 {city.max_tunnels} · 关站 {city.stations[failure_station].name}")
+    print("方法 | J(G) | 通勤(min) | 需求覆盖率 | 造价 | 跨江区段 | 关站增幅")
     for method in methods:
         ev = method.result
         print(f"{method.label} | {ev.objective:.2f} | {ev.avg_commute_min:.2f} | {ev.served_ratio:.1%} | "

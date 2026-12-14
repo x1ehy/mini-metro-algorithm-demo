@@ -4,72 +4,130 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Mini Metro · 线网实验室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 30'%3E%3Cpath d='M3 23 12 7q1-2 2 0l8 16q1 2 2 0l9-16M5 23h8l10-17h8' fill='none' stroke='%2319252d' stroke-width='3.7' stroke-linecap='round'/%3E%3C/svg%3E">
   <style>/* INLINE_CSS */</style>
 </head>
 <body>
   <header class="masthead">
-    <a class="brand" href="#network"><span class="brand-mark" aria-hidden="true"></span><strong>线网实验室</strong></a>
+    <a class="brand" href="#network">
+      <svg viewBox="0 0 36 30" width="36" height="30" aria-hidden="true">
+        <path d="M3 23 12 7q1-2 2 0l8 16q1 2 2 0l9-16M5 23h8l10-17h8" stroke="currentColor" fill="none" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="18" cy="15" r="3.4" fill="white" stroke="currentColor" stroke-width="2.2"/>
+      </svg>
+      <strong>线网实验室</strong>
+    </a>
     <nav class="views" aria-label="实验室">
       <button type="button" data-view="network" aria-pressed="true">线网回放</button>
       <button type="button" data-view="compare" aria-pressed="false">对照实验</button>
       <button type="button" data-view="learn" aria-pressed="false">算法说明</button>
     </nav>
-    <div class="masthead-actions"><span id="data-status"></span><button id="expand-map" type="button" aria-pressed="false">专注地图</button></div>
+    <div class="masthead-actions">
+      <span id="data-status"></span>
+      <button type="button" id="open-run" class="primary" hidden>自定义求解</button>
+      <button id="expand-map" type="button" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>
+        <span>专注地图</span>
+      </button>
+    </div>
   </header>
   <main class="sheet">
       <section id="network" class="view network-layout">
         <div class="map-panel">
           <header class="map-head">
-            <div><h1 id="city-title">线网回放</h1><p id="city-summary" class="subtle"></p></div>
-            <button type="button" id="open-run" class="primary" hidden>自定义求解</button>
+            <div class="location">
+              <h1 id="city-title" class="city-switch">
+                <select id="city" aria-label="切换城市"></select>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </h1>
+              <p id="city-summary" class="subtle"></p>
+            </div>
+            <div class="filters map-filters">
+              <label>方案<select id="method"></select></label>
+              <label>预算<select id="budget"></select></label>
+              <label>机制<select id="mechanism"></select></label>
+            </div>
           </header>
-          <div class="filters map-filters">
-            <label>城市 <select id="city"></select></label>
-            <label>方案 <select id="method"></select></label>
-            <label>预算 <select id="budget"></select></label>
-            <label>机制 <select id="mechanism"></select></label>
-          </div>
           <div class="map-frame">
             <canvas id="map" aria-label="地铁线路与站点示意图" role="img">可使用站点选择查看数据。</canvas>
             <canvas id="trains" aria-hidden="true"></canvas>
-            <span id="map-caption"></span>
-            <a id="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap 贡献者</a>
             <div class="map-options">
+              <label class="check" id="changes-option"><input id="changes" type="checkbox">对比上个快照</label>
               <label class="check"><input id="overlay" type="checkbox">叠加 MST</label>
               <label class="check"><input id="motion" type="checkbox">列车动画</label>
             </div>
+            <div class="map-tools" role="group" aria-label="地图缩放">
+              <button type="button" id="zoom-in" aria-label="放大" title="放大"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+              <button type="button" id="zoom-out" aria-label="缩小" title="缩小"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+              <button type="button" id="zoom-fit" aria-label="显示完整线网" title="显示完整线网"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="1"/></svg></button>
+            </div>
+            <div id="station-info" class="station-info" aria-live="polite" hidden></div>
+            <a id="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap 贡献者</a>
           </div>
           <div class="map-footer">
             <div id="legend" class="legend" aria-label="地图图例"></div>
-            <label class="station-picker"><select id="station" aria-label="查看站点"></select></label>
+            <label class="station-picker">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+              <select id="station" aria-label="查看站点"></select>
+            </label>
           </div>
-          <div id="station-info" class="station-info subtle" aria-live="polite"></div>
         </div>
         <section class="metrics" aria-labelledby="metrics-title">
-          <header class="panel-head"><div><h2 id="metrics-title">线网评价</h2><span id="metrics-label" class="subtle"></span></div></header>
-          <div class="score"><span>综合目标 <i>J(G)</i></span><strong id="objective"></strong><small id="delta"></small></div>
+          <header class="panel-head"><h2 id="metrics-title">线网评价</h2><span id="metrics-label"></span></header>
+          <div class="score">
+            <span>综合目标 <i>J(G)</i></span>
+            <div><strong id="objective"></strong><small id="delta"></small></div>
+          </div>
+          <dl id="key-metrics"></dl>
+          <section class="metric-group">
+            <h3>建设约束</h3>
+            <dl id="limits"></dl>
+          </section>
           <dl id="metrics-list" class="metrics-list"></dl>
-          <div class="breakdown"><h3>目标值构成</h3><dl id="components"></dl></div>
+          <section class="metric-group breakdown">
+            <h3>目标值构成</h3>
+            <div id="composition" aria-hidden="true"></div>
+            <dl id="components"></dl>
+          </section>
+          <p id="config" class="subtle"></p>
         </section>
         <footer class="timeline">
-          <div class="timeline-actions"><button id="back" type="button" aria-label="上一快照">‹</button><button id="play" type="button" aria-pressed="false">播放快照</button><button id="forward" type="button" aria-label="下一快照">›</button></div>
-          <input id="frames" type="range" min="0" max="0" value="0" aria-label="演化快照">
-          <output id="frame-label" for="frames"></output>
+          <div class="timeline-actions">
+            <button id="back" type="button" aria-label="上一快照" title="上一快照"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
+            <button id="play" type="button" aria-label="播放快照" title="播放快照" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+            </button>
+            <button id="forward" type="button" aria-label="下一快照" title="下一快照"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg></button>
+          </div>
+          <div class="replay">
+            <p id="frame-note"></p>
+            <div class="scrubber">
+              <div class="track" aria-hidden="true"><div id="progress"></div><div id="ticks"></div></div>
+              <input id="frames" type="range" min="0" max="0" value="0" aria-label="演化快照">
+            </div>
+          </div>
+          <div class="frame-info">
+            <output id="frame-label" for="frames"></output>
+            <button type="button" id="explain-generation" aria-haspopup="dialog">一代是什么？</button>
+          </div>
+          <select id="speed" aria-label="回放速度" title="回放速度">
+            <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option><option value="2">2×</option>
+          </select>
         </footer>
       </section>
       <section id="compare" class="view" hidden>
         <div class="page-head">
           <div><h1>对照实验</h1><p id="compare-summary" class="subtle"></p></div>
-          <button type="button" id="download">导出当前对照 JSON</button>
-        </div>
-        <div class="filters">
-          <label>城市 <select id="compare-city"></select></label>
-          <label>实验 <select id="experiment">
-            <option value="method">算法横向对照</option>
-            <option value="budget">改变建设预算</option>
-            <option value="feedback">切换 ACO 反反馈</option>
-            <option value="immune">切换免疫抑制</option>
-          </select></label>
+          <div class="filters">
+            <label>城市 <select id="compare-city"></select></label>
+            <label>实验 <select id="experiment">
+              <option value="method">算法横向对照</option>
+              <option value="budget">改变建设预算</option>
+              <option value="feedback">切换 ACO 反反馈</option>
+              <option value="immune">切换免疫抑制</option>
+            </select></label>
+            <button type="button" id="download"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出 JSON</button>
+          </div>
         </div>
         <div class="compare-layout">
           <section class="table-panel" aria-labelledby="table-title">
@@ -89,33 +147,57 @@
         </section>
       </section>
       <section id="learn" class="view" hidden>
-        <div class="page-head"><div><h1>算法说明</h1><p class="subtle">跟踪一次换乘、一次选边和一代演化。</p></div></div>
+        <div class="page-head"><div><h1>算法说明</h1><p class="subtle">在建设预算和跨江限制内，怎样让更多人的通勤更快？</p></div></div>
         <div class="learn-grid">
           <article class="lesson">
-            <h2>分层换乘图</h2>
-            <p>一个物理站可以有多个站台。乘客从站厅进站台，沿同一线路行驶，换线时经站厅进入另一条线的站台。</p>
+            <h2>从一个乘客到整张线网</h2>
+            <p>把站厅和各线站台画成不同的点，用 Dijkstra 找最快路径。相邻站相距 2.6，每段行车加停站需 1.60 分钟。进出站各需 2.25 分钟，换线要经过站厅。</p>
             <label>三站例子 <select id="example"><option value="direct">A → B → C 同线</option><option value="transfer">在 B 站换线</option><option value="off">C 站断连</option></select></label>
+            <div class="mini-route" aria-hidden="true">
+              <span>A</span><i></i><span>B</span><i></i><span>C</span>
+            </div>
             <div id="example-figure" class="example-figure"></div>
             <p id="example-result" class="subtle" aria-live="polite"></p>
+            <div class="example-score">
+              <p id="example-trips"></p>
+              <p id="example-total"></p>
+              <p id="example-note"></p>
+            </div>
           </article>
           <article class="lesson">
-            <h2>拥堵反反馈 ACO</h2>
-            <p>蚂蚁按信息素、需求和造价的权重选择下一站。每轮结束后蒸发，再给优质路线增加信息素。最佳线路的某个路段负载超过容量的 1.05 倍时，该边信息素额外乘 0.78。</p>
+            <h2>初始方案从哪里来？</h2>
+            <p>MST 基线从低造价的树中抽取线路。需求贪心优先连接单位造价能服务更多出行的站。蚁群算法（ACO）反复试建线网，让表现好的路段更容易被选中。</p>
+            <p>若当前最好方案中某段客流超过容量的 105%，反反馈会降低该段信息素，鼓励尝试其他走法。</p>
             <button type="button" data-open-experiment="feedback">查看反反馈对照</button>
           </article>
           <article class="lesson">
-            <h2>Memetic、模拟退火和免疫选择</h2>
-            <p>用基线和 ACO 初始化种群，按整条线路交叉，再执行插站、修剪、成环、建换乘等变异。模拟退火精修单个候选。免疫选择看边集的 Jaccard 相似度，降低扎堆候选在锦标赛中被选为父代的机会。</p>
+            <h2>一代是怎么更新的？</h2>
+            <p>先选两张线网，按整条线路组合，再尝试插站、删站或调整换乘。保留优秀方案，凑齐下一批候选，就完成了一代。</p>
+            <p>增强版 IM-SA-MA 还会尝试成环。模拟退火允许暂时走差，免疫抑制降低过于相似的方案被反复选中的机会。</p>
+            <button type="button" id="open-evolution">从第 0 代看杭州</button>
             <button type="button" data-open-experiment="immune">查看免疫对照</button>
-            <button type="button" id="open-loop" hidden>查看真实成环快照</button>
           </article>
           <article class="lesson">
-            <h2>分支限界</h2>
-            <p>从部分线路出发逐步加站。预算不可行，或乐观下界已经追不上当前最好值时，就跳过该子树。微型实验用独立穷举核对至多两条开链的模型。较大实例展示限时受限搜索。</p>
+            <h2>怎样判断方案更好？</h2>
+            <p>J(G) 等于按人次加权的平均通勤时间，加上拥堵、锐角、超限三项罚分。分数越低越好。关站后的通勤增幅另列，用来观察抗毁性。</p>
+            <p>用 Floyd 核对最短路。在四站、最多两条开链的例子中，用穷举核对分支限界。大图展示搜索找到的可行方案。</p>
+            <button type="button" id="open-loop" hidden>对比成环前后</button>
           </article>
         </div>
       </section>
   </main>
+  <dialog id="generation-dialog" aria-labelledby="generation-title">
+    <form method="dialog">
+      <div class="dialog-head"><h2 id="generation-title">一代是什么？</h2><button type="submit">关闭</button></div>
+      <p id="generation-intro"></p>
+      <p id="generation-step"></p>
+      <p id="generation-record" class="subtle"></p>
+      <table>
+        <thead><tr><th scope="col">代数</th><th scope="col">J(G) ↓</th><th scope="col">通勤（分钟）</th><th scope="col">覆盖率</th><th scope="col">环线</th></tr></thead>
+        <tbody id="generation-rows"></tbody>
+      </table>
+    </form>
+  </dialog>
   <dialog id="run-dialog">
     <form id="run-form">
       <div class="dialog-head"><h2>运行一组新的实验</h2><button type="button" id="close-run">关闭</button></div>

@@ -3,7 +3,7 @@ Pure-Python Metro Network Evaluator:
 - Handwritten Binary Min-Heap (Lec.5 Transform-and-Conquer, ZERO heapq!)
 - Expanded Transfer Graph: nodes = (station_id, line_id)
 - Sparse All-Pairs Dijkstra (Lec.8 Greedy) vs Floyd-Warshall (Lec.7 DP)
-- BPR Congestion Flow Assignment & Hub Failure Resilience
+- Shortest-path flow assignment, congestion penalties and hub failure resilience
 """
 from dataclasses import dataclass
 import math
@@ -270,7 +270,7 @@ class MetroEvaluator:
         return [[D[i][j] for j in range(n)] for i in range(n)]
 
     def construction(self, net: MetroNetwork) -> Tuple[float, int]:
-        """Return total cost and number of distinct river crossings."""
+        """Return cost and count of distinct station pairs whose track crosses the river."""
         total_cost = 0.0
         num_tunnels = 0
         built_edges: Set[Tuple[int, int]] = set()

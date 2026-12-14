@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
 from core.city_model import City, Station, create_hangzhou_lite_city, create_mini_exact_city
 from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
 from experiments.run_benchmarks import exhaustive_open_lines
+from lab import three_station_examples
 from solvers.aco_metro import run_aco_metro
 from solvers.branch_bound import solve_branch_and_bound
 from solvers.memetic_metro import _line_crossover, run_memetic_metro
@@ -53,6 +54,19 @@ class RoutingTests(unittest.TestCase):
         result = self.ev.evaluate(network, failure_station=1)
         self.assertGreater(result.resilience_degradation, 0)
 
+    def test_teaching_cases_include_demand_weighting_and_road_fallback(self):
+        examples = three_station_examples()
+        direct, transfer, off = (examples[key] for key in ("direct", "transfer", "off"))
+        self.assertAlmostEqual(direct["commute"], 6.9)
+        self.assertAlmostEqual(transfer["commute"], 9.15)
+        self.assertEqual(transfer["transfers"], 1000)
+        load = 1500 / 1600
+        congestion = 2 * (1.8 * (load - .85) ** 2 + .15 * load ** 4)
+        self.assertAlmostEqual(transfer["objective"], 9.15 + congestion)
+        self.assertAlmostEqual(direct["objective"], 6.9 + congestion)
+        self.assertEqual([trip["rail"] for trip in off["trips"]], [True, False, False])
+        self.assertAlmostEqual(off["objective"], (6.1 + 2.6 / .6 + 15 + 2 * (5.2 / .6 + 15)) / 4)
+
     def test_hangzhou_reference_geography(self):
         city = create_hangzhou_lite_city()
         stops = {station.name: station for station in city.stations}
@@ -70,6 +84,18 @@ class RoutingTests(unittest.TestCase):
 
 
 class SolverTests(unittest.TestCase):
+    def test_branch_bound_keeps_empty_network_if_starting_line_is_worse(self):
+        city = create_mini_exact_city(4, seed=14)
+        evaluator = MetroEvaluator(city, edge_capacity=1)
+        start = MetroNetwork([MetroLine(0, [0, 1])])
+        city.budget_max = evaluator.construction(start)[0] + 1
+        city.max_tunnels = 1
+        empty = MetroNetwork([])
+        self.assertGreater(evaluator.evaluate(start).objective, evaluator.evaluate(empty).objective)
+        result = solve_branch_and_bound(city, evaluator, start, time_limit_sec=0, complete=True)
+        self.assertEqual(result.best_net, empty)
+        self.assertEqual(solve_branch_and_bound(city, evaluator, start, max_lines=0).best_net, empty)
+
     def test_every_aco_candidate_survives_final_geometry_check(self):
         class CheckingEvaluator(MetroEvaluator):
             def evaluate(self, net, compute_resilience=False, failure_station=None):

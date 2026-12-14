@@ -9,6 +9,8 @@ import platform
 from tempfile import NamedTemporaryFile
 from threading import Lock
 
+from core.city_model import City, Station
+from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
 from core.study import CITY_FACTORIES, StudyConfig, export_study, run_study
 
 
@@ -58,20 +60,54 @@ def generate_data() -> None:
     print(DATA_PATH)
 
 
+def three_station_examples() -> dict:
+    """Score the three teaching networks with the same evaluator as the city experiments."""
+    stations = [Station(i, name, 2.6 * i, 0, "circle", 1, 1, 0) for i, name in enumerate("ABC")]
+    city = City("ABC", stations, [])
+    city.od = [[0, 500, 1000], [0, 0, 500], [0, 0, 0]]
+    city.total_demand = sum(map(sum, city.od))
+    evaluator = MetroEvaluator(city)
+    examples = {}
+    for mode, paths in (
+        ("direct", [[0, 1, 2]]),
+        ("transfer", [[0, 1], [1, 2]]),
+        ("off", [[0, 1]]),
+    ):
+        network = MetroNetwork([MetroLine(i, path) for i, path in enumerate(paths)])
+        result = evaluator.evaluate(network)
+        distance = evaluator.sparse_dijkstra_all_pairs(network)
+        examples[mode] = {
+            "trips": [
+                {"from": stations[i].name, "to": stations[j].name, "demand": city.od[i][j],
+                 "minutes": min(distance[i][j], evaluator.fallback_time[i][j]),
+                 "rail": distance[i][j] < evaluator.fallback_time[i][j]}
+                for i, j in [(0, 1), (1, 2), (0, 2)]
+            ],
+            "transfers": result.station_transfers[1],
+            "commute": result.avg_commute_min,
+            "congestion": result.congestion_penalty,
+            "objective": result.objective,
+        }
+    return examples
+
+
 def load_page_data() -> dict:
     dataset = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     dataset["examples"] = [json.loads(ABSTRACT_CASE_PATH.read_text(encoding="utf-8"))]
+    dataset["lesson"] = three_station_examples()
     return dataset
 
 
-def build_page() -> None:
-    dataset = load_page_data()
+def render_page(dataset: dict) -> str:
     template = (WEB_DIR / "index.html").read_text(encoding="utf-8")
     css = (WEB_DIR / "style.css").read_text(encoding="utf-8")
     js = (WEB_DIR / "app.js").read_text(encoding="utf-8")
     page = template.replace("/* INLINE_CSS */", css).replace("/* INLINE_JS */", js)
-    page = page.replace("{{DATASET}}", serialize(dataset).replace("<", "\\u003c"))
-    write_file(PAGE_PATH, page)
+    return page.replace("{{DATASET}}", serialize(dataset).replace("<", "\\u003c"))
+
+
+def build_page() -> None:
+    write_file(PAGE_PATH, render_page(load_page_data()))
     print(PAGE_PATH)
 
 

@@ -36,13 +36,19 @@ def solve_branch_and_bound(
     n = city.n
     best_net = MetroNetwork([])
     best_ev = evaluator.evaluate(best_net)
-    if len(init_net.lines) <= max_lines and all(
+    if max_lines < 0:
+        raise ValueError("max_lines must be nonnegative")
+    if max_lines == 0 or n < 2:
+        return BnBResult(best_net, best_ev, 0, 0, False, time.perf_counter() - t0)
+    line_ids = {line.line_id for line in init_net.lines}
+    if len(line_ids) == len(init_net.lines) <= max_lines and all(
         not line.is_loop and 2 <= len(line.stations) <= n
         and len(set(line.stations)) == len(line.stations)
+        and all(0 <= station < n for station in line.stations)
         for line in init_net.lines
     ):
         initial = evaluator.evaluate(init_net)
-        if evaluator.within_limits(initial.total_cost, initial.num_tunnels):
+        if initial.objective < best_ev.objective and evaluator.within_limits(initial.total_cost, initial.num_tunnels):
             best_net, best_ev = init_net.copy(), initial
     best_obj = best_ev.objective
 

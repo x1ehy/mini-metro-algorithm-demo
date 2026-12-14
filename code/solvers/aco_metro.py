@@ -3,9 +3,8 @@ Congestion-Aware Ant Colony Optimization (ACO) for Mini Metro Growth (Lec.13).
 100% Pure Python, zero external algorithm libraries.
 Inspired by Physarum / Tokyo Metro bio-network self-organization:
   - Pheromone matrix tau[u][v] reinforces edges used by low-objective metro networks.
-  - Heuristic visibility eta[u][v] = (OD_demand^0.65) / (build_cost^1.25).
-  - Innovation (Congestion Anti-Feedback): tracks exceeding capacity on the best network
-    receive extra pheromone evaporation, driving subsequent ants to open parallel corridors!
+  - Visibility uses (bidirectional demand + 5)^0.60 / max(build_cost, 2)^1.35.
+  - Feedback reduces pheromone on tracks above 105% of capacity in the incumbent.
 """
 import math
 import random

@@ -36,7 +36,7 @@ python -B -X utf8 code/experiments/check_release.py
 - `build` 把 `code/web/` 的页面、样式、脚本与数据打包为 `pre/index.html`。
 - 基准脚本验证最短路和微型分支限界，复用离线页的标准预算样例并补齐五种子双城对照，同时生成 SVG、实验 JSON 和报告表。快速核对可用 `--seeds 42`，正式表默认用 `42 7 19 73 101`。
 - 发布核验脚本会从快照重算线网指标，并核对内嵌数据、正式报告对应的实验 JSON 和备用 SVG。
-- 原始归档的 [项目报告](report/Mini_Metro_项目报告.pdf)用于回看设计背景，正式数值及措辞见 [最新实验报告](report/实验与展示结果.md)。
+- 团队先读 [项目总结](report/项目总结.md)，详细表格见 [实验与展示结果](report/实验与展示结果.md)。
 
 ## PC 验收与模型验证
 

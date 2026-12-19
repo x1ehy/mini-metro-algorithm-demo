@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" font-family="Microsoft YaHei UI, PingFang SC, sans-serif" fill="#19252D">
 <rect width="1440" height="810" fill="#F1F5F7"/>
-<text x="36" y="36" font-size="22" font-weight="700">杭州钱塘江 28 站　线网对照</text>
+<text x="36" y="36" font-size="22" font-weight="700">杭州钱塘江 28 站 · 种子 3040　线网对照</text>
 <text x="720" y="35" text-anchor="middle" font-size="14" fill="#465B6B">模拟线网　·　带圆心为换乘站　·　红圈为超载站　·　灰色为未接入站</text>
 <a href="https://www.openstreetmap.org/copyright"><text x="1404" y="35" text-anchor="end" font-size="12" fill="#506273">© OpenStreetMap 贡献者</text></a>
 <rect x="20" y="54" width="690" height="580" rx="12" fill="white"/>
@@ -177,7 +177,7 @@
 <rect x="730" y="54" width="690" height="580" rx="12" fill="white"/>
 <text x="754" y="87" font-size="19" font-weight="700">IM-SA-MA　增强搜索</text>
 <text x="754" y="111" font-size="14" fill="#506273">在预算和跨江限制内优化 · 4 条线路 · 接入 28 / 28 站</text>
-<text x="1396" y="95" text-anchor="end" font-size="25" font-weight="700">J(G)　23.37</text>
+<text x="1396" y="95" text-anchor="end" font-size="25" font-weight="700">J(G)　22.82</text>
 <clipPath id="map-730-54"><rect x="730" y="119.0" width="690" height="450.0"/></clipPath>
 <g clip-path="url(#map-730-54)">
 <path d="M 198.5 1479.7 Q 198.5 1479.7 211.6 1473.7 Q 224.8 1467.7 231.6 1460.1 Q 238.5 1452.4 249.2 1440.3 Q 260.0 1428.2 261.5 1418.0 Q 263.1 1407.9 265.3 1398.7 Q 267.6 1389.5 270.5 1385.3 Q 273.3 1381.1 278.4 1376.8 Q 283.4 1372.5 284.5 1370.8 Q 285.7 1369.1 294.1 1356.6 Q 302.5 1344.0 307.7 1340.5 Q 312.9 1337.0 320.3 1333.2 Q 327.8 1329.3 333.9 1323.5 Q 339.9 1317.8 346.3 1309.8 Q 352.7 1301.7 358.0 1299.3 Q 363.2 1296.9 365.2 1294.8 Q 367.1 1292.6 368.0 1289.4 Q 369.0 1286.1 365.7 1277.2 Q 362.5 1268.3 362.6 1261.5 Q 362.8 1254.7 365.3 1249.1 Q 367.8 1243.5 375.5 1235.9 Q 383.3 1228.4 384.3 1225.3 Q 385.2 1222.3 385.4 1221.5 Q 385.6 1220.8 385.6 1220.6 Q 385.6 1220.5 382.8 1212.5 Q 380.0 1204.5 379.9 1204.3 Q 379.8 1204.0 378.2 1199.6 Q 376.6 1195.2 375.5 1189.6 Q 374.4 1183.9 371.5 1176.4 Q 368.5 1168.8 370.5 1154.6 Q 372.4 1140.3 373.2 1138.5 Q 373.9 1136.6 373.8 1132.7 Q 373.7 1128.9 378.4 1115.4 Q 383.1 1102.0 391.3 1089.2 Q 399.5 1076.5 400.2 1075.5 Q 400.9 1074.5 405.8 1067.6 Q 410.8 1060.6 416.5 1055.1 Q 422.2 1049.6 425.1 1046.9 Q 427.9 1044.2 442.9 1036.4 Q 457.9 1028.7 469.1 1018.0 Q 480.3 1007.2 485.1 1004.0 Q 489.9 1000.9 492.9 996.5 Q 495.9 992.1 498.4 988.5 Q 500.9 984.9 504.6 973.7 Q 508.3 962.4 510.7 959.4 Q 513.2 956.4 519.1 953.2 Q 525.1 950.1 525.7 949.7 Q 526.4 949.3 529.6 947.6 Q 532.8 945.9 535.3 944.9 Q 537.8 943.8 540.7 943.0 Q 543.6 942.1 546.0 941.5 Q 548.5 940.9 549.4 941.0 Q 550.3 941.0 552.9 941.7 Q 555.5 942.3 560.6 943.5 Q 565.7 944.6 567.2 944.8 Q 568.6 945.0 570.7 944.7 Q 572.8 944.4 574.5 943.6 Q 576.1 942.8 577.4 941.4 Q 578.8 940.1 579.9 938.9 Q 581.1 937.8 583.9 934.9 Q 586.7 932.0 587.8 930.9 Q 588.9 929.8 589.0 929.6 Q 589.2 929.5 597.1 921.4 Q 605.0 913.4 605.3 913.1 Q 605.7 912.7 606.2 912.1 Q 606.8 911.5 618.1 899.4 Q 629.3 887.2 642.5 863.7 Q 655.7 840.1 660.5 836.0 Q 665.3 831.8 679.5 827.5 Q 693.6 823.2 705.0 813.0 Q 716.4 802.9 717.5 801.9 Q 718.5 801.0 719.8 799.8 Q 721.1 798.7 725.2 793.0 Q 729.2 787.3 736.5 776.9 Q 743.9 766.4 748.2 758.0 Q 752.4 749.6 757.7 739.3 Q 763.0 729.0 765.9 719.4 Q 768.9 709.8 769.6 708.0 Q 770.4 706.2 774.3 697.2 Q 778.2 688.3 778.4 687.8 Q 778.6 687.4 780.3 686.2 Q 782.1 685.1 784.8 683.3 Q 787.5 681.5 794.5 679.4 Q 801.5 677.3 802.8 676.6 Q 804.1 675.9 811.0 672.1 Q 817.9 668.4 821.2 666.6 Q 824.5 664.8 830.8 665.0 Q 837.1 665.3 850.4 672.7 Q 863.6 680.0 868.6 682.8 Q 873.6 685.6 880.0 687.8 Q 886.4 689.9 891.1 689.5 Q 895.8 689.1 899.1 688.8 Q 902.3 688.6 909.8 683.4 Q 917.3 678.3 922.2 673.3 Q 927.1 668.3 931.2 664.1 Q 935.3 660.0 943.6 654.7 Q 952.0 649.5 957.4 646.1 Q 962.9 642.7 968.4 639.3 Q 973.9 635.9 979.3 633.7 Q 984.7 631.6 989.1 629.9 Q 993.5 628.1 995.0 627.6 Q 996.5 627.0 998.1 626.4 Q 999.6 625.8 1013.6 621.2 Q 1027.6 616.6 1039.3 609.9 Q 1051.1 603.2 1062.1 596.5 Q 1073.1 589.8 1077.0 587.5 Q 1080.8 585.2 1082.8 582.4 Q 1084.9 579.5 1085.3 576.3 Q 1085.8 573.0 1084.5 570.4 Q 1083.1 567.8 1069.2 557.9 Q 1055.3 548.0 1040.0 535.8 Q 1024.7 523.6 1018.3 513.0 Q 1011.9 502.3 1009.4 491.8 Q 1007.0 481.2 1009.2 472.7 Q 1011.5 464.2 1015.8 458.3 Q 1020.0 452.4 1027.0 448.3 Q 1034.0 444.3 1046.3 441.7 Q 1058.5 439.1 1078.1 427.9 Q 1097.6 416.7 1102.0 414.2 Q 1106.4 411.7 1116.6 403.3 Q 1126.8 394.8 1134.8 384.4 Q 1142.9 373.9 1148.8 363.5 Q 1154.8 353.0 1155.4 352.0 Q 1156.0 351.0 1160.7 342.6 Q 1165.5 334.3 1166.4 333.1 Q 1167.3 332.0 1168.1 330.8 Q 1168.9 329.5 1169.6 328.7 Q 1170.3 327.9 1171.8 326.3 Q 1173.4 324.6 1174.6 323.7 Q 1175.9 322.7 1178.0 321.1 Q 1180.1 319.4 1181.3 318.5 Q 1182.6 317.5 1185.8 315.8 Q 1189.1 314.2 1190.9 313.3 Q 1192.7 312.4 1195.3 311.1 Q 1197.9 309.8 1199.8 308.8 Q 1201.8 307.8 1203.4 307.0 Q 1205.0 306.2 1206.6 305.5 Q 1208.3 304.9 1209.1 304.6 Q 1209.9 304.2 1215.3 302.5 Q 1220.6 300.7 1223.8 300.0 Q 1227.1 299.3 1229.2 298.8 Q 1231.3 298.4 1231.5 298.3 Q 1231.6 298.3 1232.3 298.2 Q 1233.0 298.1 1235.3 298.1 Q 1237.5 298.1 1238.9 298.3 Q 1240.3 298.4 1242.6 299.1 Q 1244.9 299.8 1246.1 300.4 Q 1247.4 300.9 1249.2 302.0 Q 1251.0 303.0 1253.6 304.4 Q 1256.1 305.8 1260.4 308.5 Q 1264.6 311.2 1266.0 312.4 Q 1267.5 313.5 1269.0 314.8 Q 1270.5 316.2 1271.6 317.2 Q 1272.7 318.2 1273.7 319.0 Q 1274.7 319.8 1277.9 322.7 Q 1281.0 325.7 1284.9 329.7 Q 1288.8 333.7 1295.5 339.9 Q 1302.2 346.1 1305.6 348.8 Q 1309.0 351.5 1311.7 352.6 Q 1314.4 353.6 1316.7 354.0 Q 1319.0 354.4 1321.5 354.6 Q 1324.1 354.9 1325.5 354.9 Q 1327.0 355.0 1328.1 354.9 Q 1329.1 354.7 1330.0 354.6 Q 1330.9 354.5 1332.4 354.1 Q 1333.8 353.7 1335.2 353.2 Q 1336.6 352.6 1339.8 350.9 Q 1343.0 349.1 1345.7 347.0 Q 1348.3 344.9 1350.5 343.2 Q 1352.6 341.5 1355.1 339.3 Q 1357.6 337.0 1359.9 334.6 Q 1362.2 332.3 1362.5 331.5 Q 1362.8 330.7 1366.1 325.7 Q 1369.4 320.7 1372.7 315.4 Q 1376.1 310.2 1378.3 304.9 Q 1380.6 299.7 1381.3 298.0 Q 1382.0 296.2 1390.8 271.8 Q 1399.6 247.4 1411.1 215.5 Q 1422.6 183.5 1430.6 172.0 Q 1438.6 160.4 1454.6 153.9 Q 1470.6 147.5 1497.4 143.9 Q 1524.3 140.3 1535.4 140.5 Q 1546.6 140.7 1607.3 141.8 Q 1668.0 142.8 1688.9 144.0 Q 1709.7 145.2 1733.5 154.4 L 1757.4 163.6" fill="none" stroke="#B7E1F4" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
@@ -187,104 +187,114 @@
 <text x="1043.8" y="366.2" text-anchor="middle" fill="#284C58" font-size="13">西湖</text>
 </g>
 <line x1="1130.8" y1="291.2" x2="1157.3" y2="192.6" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1130.8" y1="291.2" x2="1126.4" y2="367.6" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1085.4" y1="363.4" x2="1126.5" y2="365.0" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1063.1" y1="322.6" x2="1130.8" y2="291.2" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1063.1" y1="322.6" x2="1062.6" y2="350.2" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
 <line x1="1064.1" y1="348.1" x2="1086.8" y2="363.8" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1064.7" y1="311.4" x2="1062.6" y2="350.2" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1016.4" y1="329.4" x2="1064.7" y2="311.4" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1006.0" y1="325.1" x2="1016.4" y2="329.4" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="935.7" y1="308.3" x2="1006.0" y2="325.1" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="947.2" y1="290.0" x2="938.0" y2="309.4" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="942.6" y1="287.7" x2="964.3" y2="246.9" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1065.6" y1="322.9" x2="1064.0" y2="337.0" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1061.4" y1="336.7" x2="1062.6" y2="350.2" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1061.1" y1="352.3" x2="1083.8" y2="368.1" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1085.2" y1="368.6" x2="1126.3" y2="370.2" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1085.4" y1="363.4" x2="1126.5" y2="365.0" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
 <line x1="1126.4" y1="367.6" x2="1170.0" y2="372.2" stroke="#FFFFFF" stroke-width="8.2" stroke-linecap="round" opacity="0.85"/>
-<line x1="1126.4" y1="367.6" x2="1170.0" y2="372.2" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1155.7" y1="398.4" x2="1170.0" y2="372.2" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1133.8" y1="421.3" x2="1155.7" y2="398.4" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1084.7" y1="449.5" x2="1133.8" y2="421.3" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1084.7" y1="449.5" x2="1048.7" y2="500.1" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1126.4" y1="367.6" x2="1170.0" y2="372.2" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1153.4" y1="397.2" x2="1167.7" y2="371.0" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1133.8" y1="421.3" x2="1155.7" y2="398.4" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1084.7" y1="449.5" x2="1133.8" y2="421.3" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1084.7" y1="449.5" x2="1048.7" y2="500.1" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
 <line x1="988.8" y1="500.5" x2="1048.7" y2="500.1" stroke="#FFFFFF" stroke-width="8.2" stroke-linecap="round" opacity="0.85"/>
-<line x1="988.8" y1="500.5" x2="1048.7" y2="500.1" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1006.0" y1="325.1" x2="988.8" y2="500.5" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1006.0" y1="325.1" x2="1063.1" y2="322.6" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1060.5" y1="322.3" x2="1058.8" y2="336.4" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1063.1" y1="322.6" x2="1064.7" y2="311.4" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1064.7" y1="311.4" x2="1130.8" y2="291.2" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1130.8" y1="291.2" x2="1200.7" y2="267.3" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1200.7" y1="267.3" x2="1280.7" y2="265.1" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1311.3" y1="264.0" x2="1280.7" y2="265.1" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1311.3" y1="264.0" x2="1294.7" y2="391.6" stroke="#FFFFFF" stroke-width="8.2" stroke-linecap="round" opacity="0.85"/>
-<line x1="1311.3" y1="264.0" x2="1294.7" y2="391.6" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1157.9" y1="486.0" x2="1201.2" y2="464.9" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1155.7" y1="398.4" x2="1201.2" y2="464.9" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="988.8" y1="500.5" x2="1048.7" y2="500.1" stroke="#E63946" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="838.7" y1="313.6" x2="935.7" y2="308.3" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="944.9" y1="288.9" x2="935.7" y2="308.3" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="946.1" y1="286.6" x2="1017.7" y2="327.2" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1063.1" y1="322.6" x2="1016.4" y2="329.4" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1063.1" y1="322.6" x2="1126.4" y2="367.6" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1130.8" y1="291.2" x2="1126.4" y2="367.6" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1130.8" y1="291.2" x2="1200.7" y2="267.3" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1200.7" y1="267.3" x2="1280.7" y2="265.1" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1311.3" y1="264.0" x2="1280.7" y2="265.1" stroke="#1D70B8" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1170.0" y1="372.2" x2="1294.7" y2="391.6" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1158.0" y1="399.6" x2="1172.2" y2="373.4" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
 <line x1="1126.4" y1="367.6" x2="1155.7" y2="398.4" stroke="#FFFFFF" stroke-width="8.2" stroke-linecap="round" opacity="0.85"/>
-<line x1="1126.4" y1="367.6" x2="1155.7" y2="398.4" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1061.4" y1="336.7" x2="1126.4" y2="367.6" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1064.7" y1="311.4" x2="1061.4" y2="336.7" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="1064.7" y1="311.4" x2="1041.0" y2="253.0" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="966.6" y1="248.1" x2="1041.0" y2="253.0" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="947.1" y1="290.1" x2="968.9" y2="249.4" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="942.5" y1="287.8" x2="933.3" y2="307.2" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="838.7" y1="313.6" x2="935.7" y2="308.3" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<line x1="838.7" y1="313.6" x2="898.1" y2="187.5" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
-<g><title>西湖文化</title>
-<circle cx="1064.7" cy="311.4" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-<circle cx="1064.7" cy="311.4" r="2.6" fill="#19252D"/>
-</g>
+<line x1="1126.4" y1="367.6" x2="1155.7" y2="398.4" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1062.6" y1="350.2" x2="1126.4" y2="367.6" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1061.4" y1="336.7" x2="1062.6" y2="350.2" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1063.1" y1="322.6" x2="1061.4" y2="336.7" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1063.1" y1="322.6" x2="1064.7" y2="311.4" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1064.7" y1="311.4" x2="1041.0" y2="253.0" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="966.6" y1="248.1" x2="1041.0" y2="253.0" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="944.9" y1="288.9" x2="966.6" y2="248.1" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="943.6" y1="291.2" x2="1015.2" y2="331.7" stroke="#2A9D8F" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="944.9" y1="288.9" x2="898.1" y2="187.5" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="944.9" y1="288.9" x2="1006.0" y2="325.1" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1006.0" y1="325.1" x2="1016.4" y2="329.4" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1016.4" y1="329.4" x2="1062.6" y2="350.2" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1061.1" y1="352.3" x2="1083.8" y2="368.1" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1085.2" y1="368.6" x2="1126.3" y2="370.2" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1126.4" y1="367.6" x2="1133.8" y2="421.3" stroke="#FFFFFF" stroke-width="8.2" stroke-linecap="round" opacity="0.85"/>
+<line x1="1126.4" y1="367.6" x2="1133.8" y2="421.3" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1133.8" y1="421.3" x2="1201.2" y2="464.9" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1157.9" y1="486.0" x2="1201.2" y2="464.9" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
+<line x1="1048.7" y1="500.1" x2="1157.9" y2="486.0" stroke="#F4A261" stroke-width="5.2" stroke-linecap="round"/>
 <g><title>钱江新城</title>
+<circle cx="1126.4" cy="367.6" r="11" fill="#FCE7E4" stroke="#B53836" stroke-width="2"/>
 <circle cx="1126.4" cy="367.6" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 <circle cx="1126.4" cy="367.6" r="2.6" fill="#19252D"/>
 </g>
-<g><title>杭州东站</title>
-<circle cx="1130.8" cy="291.2" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-<circle cx="1130.8" cy="291.2" r="2.6" fill="#19252D"/>
-</g>
-<g><title>奥体中心</title>
-<circle cx="1155.7" cy="398.4" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-<circle cx="1155.7" cy="398.4" r="2.6" fill="#19252D"/>
-</g>
-<g><title>古荡</title>
-<circle cx="1006.0" cy="325.1" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-<circle cx="1006.0" cy="325.1" r="2.6" fill="#19252D"/>
-</g>
-<g><title>西溪</title>
-<circle cx="935.7" cy="308.3" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-<circle cx="935.7" cy="308.3" r="2.6" fill="#19252D"/>
-</g>
-<g><title>凤起路</title>
-<circle cx="1061.4" cy="336.7" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-<circle cx="1061.4" cy="336.7" r="2.6" fill="#19252D"/>
+<g><title>江南大道</title>
+<circle cx="1133.8" cy="421.3" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+<circle cx="1133.8" cy="421.3" r="2.6" fill="#19252D"/>
 </g>
 <g><title>武林广场</title>
 <circle cx="1063.1" cy="322.6" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 <circle cx="1063.1" cy="322.6" r="2.6" fill="#19252D"/>
 </g>
+<g><title>杭州东站</title>
+<circle cx="1130.8" cy="291.2" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+<circle cx="1130.8" cy="291.2" r="2.6" fill="#19252D"/>
+</g>
 <g><title>龙翔桥</title>
 <circle cx="1062.6" cy="350.2" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 <circle cx="1062.6" cy="350.2" r="2.6" fill="#19252D"/>
+</g>
+<g><title>奥体中心</title>
+<circle cx="1155.7" cy="398.4" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+<circle cx="1155.7" cy="398.4" r="2.6" fill="#19252D"/>
+</g>
+<g><title>黄龙</title>
+<circle cx="1016.4" cy="329.4" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+<circle cx="1016.4" cy="329.4" r="2.6" fill="#19252D"/>
 </g>
 <g><title>紫金港</title>
 <circle cx="944.9" cy="288.9" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 <circle cx="944.9" cy="288.9" r="2.6" fill="#19252D"/>
 </g>
+<g><title>浦沿</title>
+<circle cx="1048.7" cy="500.1" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+<circle cx="1048.7" cy="500.1" r="2.6" fill="#19252D"/>
+</g>
+<g><title>钱江世纪城</title>
+<circle cx="1170.0" cy="372.2" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+<circle cx="1170.0" cy="372.2" r="2.6" fill="#19252D"/>
+</g>
 <g><title>三墩</title>
-<circle cx="966.6" cy="248.1" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-<circle cx="966.6" cy="248.1" r="2.6" fill="#19252D"/>
+<circle cx="966.6" cy="248.1" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
 <g><title>未来科技城</title>
 <circle cx="838.7" cy="313.6" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
+<g><title>西溪</title>
+<circle cx="935.7" cy="308.3" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+</g>
+<g><title>古荡</title>
+<circle cx="1006.0" cy="325.1" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+</g>
 <g><title>良渚</title>
 <circle cx="898.1" cy="187.5" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
-<g><title>黄龙</title>
-<circle cx="1016.4" cy="329.4" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+<g><title>西湖文化</title>
+<circle cx="1064.7" cy="311.4" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
 <g><title>拱宸桥</title>
 <circle cx="1041.0" cy="253.0" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
+</g>
+<g><title>凤起路</title>
+<circle cx="1061.4" cy="336.7" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
 <g><title>城站</title>
 <circle cx="1085.3" cy="366.0" r="7.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
@@ -308,15 +318,6 @@
 <g><title>滨江高新</title>
 <circle cx="1084.7" cy="449.5" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
-<g><title>江南大道</title>
-<circle cx="1133.8" cy="421.3" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-</g>
-<g><title>钱江世纪城</title>
-<circle cx="1170.0" cy="372.2" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-</g>
-<g><title>浦沿</title>
-<circle cx="1048.7" cy="500.1" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
-</g>
 <g><title>湘湖</title>
 <circle cx="1157.9" cy="486.0" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
@@ -326,17 +327,21 @@
 <g><title>萧山科技</title>
 <circle cx="1294.7" cy="391.6" r="5.0" fill="white" stroke="#19252D" stroke-width="2.2"/>
 </g>
-<text x="1064.7" y="296.4" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">西湖文化</text>
 <text x="1126.4" y="352.6" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">钱江新城</text>
-<text x="1130.8" y="314.2" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">杭州东站</text>
+<text x="1133.8" y="444.3" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">江南大道</text>
+<text x="1104.9" y="326.6" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">武林广场</text>
+<text x="1130.8" y="276.2" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">杭州东站</text>
 <text x="1197.5" y="402.4" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">奥体中心</text>
-<text x="1006.0" y="310.1" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">古荡</text>
-<text x="935.7" y="331.3" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">西溪</text>
+<text x="987.0" y="348.4" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">黄龙</text>
 <text x="944.9" y="273.9" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">紫金港</text>
+<text x="1048.7" y="523.1" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">浦沿</text>
+<text x="1218.0" y="376.2" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">钱江世纪城</text>
 <text x="966.6" y="233.1" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">三墩</text>
 <text x="838.7" y="336.6" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">未来科技城</text>
+<text x="935.7" y="331.3" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">西溪</text>
+<text x="1006.0" y="310.1" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">古荡</text>
 <text x="898.1" y="210.5" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">良渚</text>
-<text x="987.0" y="348.4" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">黄龙</text>
+<text x="1064.7" y="296.4" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">西湖文化</text>
 <text x="1041.0" y="276.0" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">拱宸桥</text>
 <text x="1085.3" y="389.0" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">城站</text>
 <text x="1157.3" y="215.6" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">丁桥</text>
@@ -345,44 +350,41 @@
 <text x="1280.7" y="288.1" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">下沙金沙</text>
 <text x="988.8" y="523.5" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">之江</text>
 <text x="1084.7" y="472.5" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">滨江高新</text>
-<text x="1133.8" y="444.3" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">江南大道</text>
-<text x="1218.0" y="376.2" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">钱江世纪城</text>
-<text x="1048.7" y="523.1" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">浦沿</text>
 <text x="1157.9" y="509.0" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">湘湖</text>
 <text x="1201.2" y="487.9" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">萧山市心</text>
 <text x="1294.7" y="414.6" text-anchor="middle" font-size="12" font-weight="600" fill="#19252D" stroke="white" stroke-width="3" paint-order="stroke">萧山科技</text>
 <path d="M 750 568 h 650" stroke="#DFE6EB"/>
 <text x="787.5" y="591" text-anchor="middle" fill="#506273" font-size="13">平均通勤</text>
-<text x="787.5" y="615" text-anchor="middle" font-size="16" font-weight="700">22.67 分钟</text>
+<text x="787.5" y="615" text-anchor="middle" font-size="16" font-weight="700">21.82 分钟</text>
 <text x="902.5" y="591" text-anchor="middle" fill="#506273" font-size="13">需求覆盖率</text>
-<text x="902.5" y="615" text-anchor="middle" font-size="16" font-weight="700">99.7%</text>
+<text x="902.5" y="615" text-anchor="middle" font-size="16" font-weight="700">100.0%</text>
 <text x="1017.5" y="591" text-anchor="middle" fill="#506273" font-size="13">造价 / 预算</text>
-<text x="1017.5" y="615" text-anchor="middle" font-size="16" font-weight="700">479.4 / 480</text>
+<text x="1017.5" y="615" text-anchor="middle" font-size="16" font-weight="700">479.1 / 480</text>
 <text x="1132.5" y="591" text-anchor="middle" fill="#506273" font-size="13">跨江区段</text>
 <text x="1132.5" y="615" text-anchor="middle" font-size="16" font-weight="700">4 / 5</text>
 <text x="1247.5" y="591" text-anchor="middle" fill="#506273" font-size="13">环线</text>
-<text x="1247.5" y="615" text-anchor="middle" font-size="16" font-weight="700">1</text>
+<text x="1247.5" y="615" text-anchor="middle" font-size="16" font-weight="700">0</text>
 <text x="1362.5" y="591" text-anchor="middle" fill="#506273" font-size="13">超载换乘站</text>
-<text x="1362.5" y="615" text-anchor="middle" font-size="16" font-weight="700">0</text>
+<text x="1362.5" y="615" text-anchor="middle" font-size="16" font-weight="700">1</text>
 <rect x="20" y="650" width="1400" height="146" rx="12" fill="white"/>
 <text x="44" y="679" font-size="17" font-weight="700">IM-SA-MA　截至各代的最低可行分数</text>
-<text x="1396" y="679" text-anchor="end" font-size="17" font-weight="700" fill="#087353">第 0 代　31.90　→　第 55 代　23.37</text>
+<text x="1396" y="679" text-anchor="end" font-size="17" font-weight="700" fill="#087353">第 0 代　28.90　→　第 55 代　22.82</text>
 <path d="M 92 755.0 H 1352" stroke="#DCE5EB"/>
-<text x="77" y="759.0" text-anchor="end" font-size="13" fill="#506273">23.37</text>
+<text x="77" y="759.0" text-anchor="end" font-size="13" fill="#506273">22.82</text>
 <path d="M 92 701.0 H 1352" stroke="#DCE5EB"/>
-<text x="77" y="705.0" text-anchor="end" font-size="13" fill="#506273">31.90</text>
-<polyline points="92.0,701.0 114.9,703.3 137.8,706.0 160.7,713.1 183.6,719.5 206.5,726.4 229.5,726.4 252.4,728.1 275.3,733.1 298.2,733.1 321.1,734.2 344.0,734.2 366.9,744.1 389.8,748.4 412.7,748.4 435.6,748.4 458.5,751.7 481.5,753.3 504.4,753.3 527.3,753.3 550.2,753.3 573.1,753.3 596.0,753.3 618.9,754.3 641.8,754.3 664.7,754.3 687.6,754.3 710.5,754.3 733.5,754.3 756.4,754.3 779.3,754.3 802.2,754.3 825.1,754.3 848.0,754.4 870.9,754.4 893.8,754.4 916.7,754.4 939.6,754.4 962.5,754.4 985.5,754.4 1008.4,754.4 1031.3,754.4 1054.2,754.4 1077.1,755.0 1100.0,755.0 1122.9,755.0 1145.8,755.0 1168.7,755.0 1191.6,755.0 1214.5,755.0 1237.5,755.0 1260.4,755.0 1283.3,755.0 1306.2,755.0 1329.1,755.0 1352.0,755.0" fill="none" stroke="#236AB7" stroke-width="3" stroke-linejoin="round"/>
+<text x="77" y="705.0" text-anchor="end" font-size="13" fill="#506273">28.90</text>
+<polyline points="92.0,701.0 114.9,701.0 137.8,701.0 160.7,701.0 183.6,701.0 206.5,701.0 229.5,701.0 252.4,719.2 275.3,719.2 298.2,719.2 321.1,720.3 344.0,727.4 366.9,727.4 389.8,731.4 412.7,731.4 435.6,734.6 458.5,734.6 481.5,748.2 504.4,748.2 527.3,748.2 550.2,751.3 573.1,751.3 596.0,751.3 618.9,751.3 641.8,751.3 664.7,751.3 687.6,751.3 710.5,751.3 733.5,751.3 756.4,753.5 779.3,753.5 802.2,753.5 825.1,753.5 848.0,753.5 870.9,753.5 893.8,753.5 916.7,753.5 939.6,753.5 962.5,753.5 985.5,753.5 1008.4,753.5 1031.3,753.5 1054.2,753.5 1077.1,753.5 1100.0,753.6 1122.9,753.6 1145.8,753.6 1168.7,753.6 1191.6,755.0 1214.5,755.0 1237.5,755.0 1260.4,755.0 1283.3,755.0 1306.2,755.0 1329.1,755.0 1352.0,755.0" fill="none" stroke="#236AB7" stroke-width="3" stroke-linejoin="round"/>
 <path d="M 92.0 701.0 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
 <circle cx="92.0" cy="701.0" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>
 <text x="92.0" y="782" text-anchor="middle" font-size="14">第 0 代</text>
-<path d="M 206.5 726.4 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
-<circle cx="206.5" cy="726.4" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>
+<path d="M 206.5 701.0 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
+<circle cx="206.5" cy="701.0" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>
 <text x="206.5" y="782" text-anchor="middle" font-size="14">第 5 代</text>
-<path d="M 504.4 753.3 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
-<circle cx="504.4" cy="753.3" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>
+<path d="M 504.4 748.2 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
+<circle cx="504.4" cy="748.2" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>
 <text x="504.4" y="782" text-anchor="middle" font-size="14">第 18 代</text>
-<path d="M 916.7 754.4 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
-<circle cx="916.7" cy="754.4" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>
+<path d="M 916.7 753.5 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
+<circle cx="916.7" cy="753.5" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>
 <text x="916.7" y="782" text-anchor="middle" font-size="14">第 36 代</text>
 <path d="M 1352.0 755.0 V 764" stroke="#9BACC0" stroke-dasharray="3,3"/>
 <circle cx="1352.0" cy="755.0" r="5" fill="white" stroke="#236AB7" stroke-width="3"/>

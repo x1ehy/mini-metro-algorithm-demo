@@ -5,23 +5,23 @@ from pathlib import Path
 import time
 import webbrowser
 
-from core.study import StudyConfig, run_study
+from core.study import CITY_FACTORIES, StudyConfig, run_study
 from viz.svg_renderer import render_comparison_svg, render_interactive_html
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("city", choices=("hangzhou", "twin", "twin_river"), default="hangzhou", nargs="?")
+    parser.add_argument("city", choices=(*CITY_FACTORIES, "twin"), default="hangzhou", nargs="?")
     parser.add_argument("--open", action="store_true")
     args = parser.parse_args()
 
     start = time.perf_counter()
     config = StudyConfig(ants=12, iterations=25, population=14, generations=35, sa_steps=10)
-    city_key = "hangzhou" if args.city == "hangzhou" else "twin_river"
+    city_key = "twin_river" if args.city == "twin" else args.city
     evaluator, failure_station, methods = run_study(city_key, config)
     city = evaluator.city
-    out_dir = Path(__file__).resolve().parent / "outputs"
-    out_dir.mkdir(exist_ok=True)
+    out_dir = Path(__file__).resolve().parents[1] / "scratch" / "demo"
+    out_dir.mkdir(parents=True, exist_ok=True)
     svg = out_dir / f"demo_{args.city}_comparison.svg"
     html = out_dir / f"demo_{args.city}_live.html"
 

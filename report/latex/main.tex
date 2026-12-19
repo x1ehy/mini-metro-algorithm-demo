@@ -1,0 +1,92 @@
+% !TeX program = xelatex
+% 在本目录下用 XeLaTeX 编译两次。封面各字段由 info.tex 控制。
+\documentclass[UTF8,a4paper,zihao=-4,fontset=none]{ctexart}
+\usepackage[left=24mm,right=24mm,top=24mm,bottom=24mm,headheight=16pt,headsep=6mm]{geometry}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\IfFontExistsTF{SimSun}{%
+  \setCJKmainfont[BoldFont=SimHei,ItalicFont=KaiTi]{SimSun}%
+  \setCJKsansfont[BoldFont=SimHei]{SimHei}%
+  \setCJKmonofont{SimSun}
+  \newCJKfontfamily\heiti{SimHei}%
+}{%
+  \setCJKmainfont[BoldFont=FandolHei-Regular,ItalicFont=FandolKai-Regular]{FandolSong-Regular}%
+  \setCJKsansfont[BoldFont=FandolHei-Bold]{FandolHei-Regular}%
+  \setCJKmonofont{FandolFang-Regular}
+  \newCJKfontfamily\heiti{FandolHei-Regular}%
+}
+
+\usepackage{graphicx,amsmath,amssymb,booktabs,tabularx,caption,enumitem,fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\usepackage{xurl}
+\usepackage[unicode,hidelinks,bookmarksnumbered,pdfversion=1.7]{hyperref}
+\definecolor{navy}{HTML}{153E65}
+\definecolor{ink}{HTML}{192F43}
+\definecolor{teal}{HTML}{007F7B}
+\definecolor{brick}{HTML}{B95132}
+\definecolor{violet}{HTML}{775B98}
+\definecolor{water}{HTML}{B4DDEC}
+\definecolor{muted}{HTML}{506377}
+\definecolor{fog}{HTML}{F2F6FA}
+\hypersetup{unicode=true,pdftitle={Mini Metro 地铁线网设计——预算约束下的混合智能优化算法},
+ pdfauthor={}}
+\input{info}
+\hypersetup{pdfsubject={实验报告（\ReportVersion）}}
+\setlength{\parskip}{2pt plus 1pt}
+\setlength{\parindent}{2em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.14}
+\linespread{1.11}
+\ctexset{
+ section={format=\Large\bfseries\sffamily\color{black},beforeskip=13pt,afterskip=7pt},
+ subsection={format=\large\bfseries\sffamily\color{black},beforeskip=9pt,afterskip=5pt},
+ subsubsection={format=\normalsize\bfseries\sffamily\color{black},beforeskip=8pt,afterskip=4pt},
+ bibname={参考文献}}
+\setlist{leftmargin=2.2em,topsep=3pt,itemsep=3pt,parsep=2pt}
+\setlist[enumerate]{label=\arabic*.}
+\captionsetup{hypcap=false,font=small,labelfont=bf,labelsep=quad,skip=6pt}
+\newcommand{\scite}[1]{\textsuperscript{\cite{ref#1}}}
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\thd}[1]{\leavevmode\textbf{#1}}
+\newenvironment{dataset}[1]{\par\addvspace{6pt}\noindent\begin{minipage}{\linewidth}\small\centering
+  \captionsetup{position=top}\captionof{table}{#1}\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.26}}%
+  {\end{minipage}\par\addvspace{7pt}}
+\newcommand{\diagram}[2]{\par\addvspace{6pt}\noindent\begin{minipage}{\linewidth}\centering
+  \input{figures/#1}\par\captionof{figure}{#2}\end{minipage}\par\addvspace{5pt}}
+\newcommand{\sidenote}[1]{\par\noindent{\small\color{black}#1\par}}
+
+% 种子 3040 的标准预算线网，依次为双核、杭州的 MST 和 IM-SA-MA。
+\newcommand{\networkpanel}[6]{%
+  \begin{minipage}[c]{.691\linewidth}
+  \includegraphics[page=#1,width=\linewidth]{figures/networks.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{.29\linewidth}\small
+  \centering\textbf{#2}\par\smallskip
+  \setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.27}
+  \begin{tabular}{@{}lr@{}}
+  \toprule 综合评分 & #3\\
+  接入站数 & #4\\
+  平均通勤 & #5 分钟\\
+  需求覆盖率 & #6\%\\\bottomrule
+  \end{tabular}
+  \end{minipage}}
+\newcommand{\networks}[3]{\par\addvspace{5pt}\noindent\begin{minipage}{\linewidth}
+ #2\par\medskip #3\par
+ \centering{\footnotesize 圆心表示换乘站，红圈表示换乘量超限，灰色表示未接入站。密集处省略部分站名。}
+ \captionof{figure}{#1}\end{minipage}\par\addvspace{4pt}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[C]{\small Mini Metro 地铁线网设计——预算约束下的混合智能优化算法}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\begin{document}
+\hypersetup{pageanchor=false}
+\input{cover}
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+\input{body}
+\input{references}
+\end{document}

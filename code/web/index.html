@@ -117,14 +117,16 @@
       </section>
       <section id="compare" class="view" hidden>
         <div class="page-head">
-          <div><h1>对照实验</h1><p id="compare-summary" class="subtle"></p></div>
+          <div><h1>典型案例下混合算法的综合优化效果</h1><p id="compare-summary" class="subtle"></p></div>
           <div class="filters">
             <label>城市 <select id="compare-city"></select></label>
             <label>实验 <select id="experiment">
-              <option value="method">算法横向对照</option>
+              <option value="method">五种算法横向对照</option>
+              <option value="steps">分步融合 · 收敛</option>
+              <option value="spread">分步融合 · 多样性</option>
               <option value="budget">改变建设预算</option>
               <option value="feedback">切换 ACO 反反馈</option>
-              <option value="immune">切换免疫抑制</option>
+              <option value="immune">扩展 · 切换免疫抑制</option>
             </select></label>
             <button type="button" id="download"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出 JSON</button>
           </div>
@@ -173,9 +175,10 @@
           <article class="lesson">
             <h2>一代是怎么更新的？</h2>
             <p>先选两张线网，按整条线路组合，再尝试插站、删站或调整换乘。保留优秀方案，凑齐下一批候选，就完成了一代。</p>
-            <p>增强版 IM-SA-MA 还会尝试成环。模拟退火允许暂时走差，免疫抑制降低过于相似的方案被反复选中的机会。</p>
+            <p>增强版 IM-SA-MA 还会尝试成环。模拟退火允许暂时走差，免疫抑制降低相似方案入选亲本的机会。</p>
             <button type="button" id="open-evolution">从第 0 代看杭州</button>
-            <button type="button" data-open-experiment="immune">查看免疫对照</button>
+            <button type="button" data-open-experiment="steps">杭州分步融合</button>
+            <button type="button" data-open-experiment="immune">查看免疫开关</button>
           </article>
           <article class="lesson">
             <h2>怎样判断方案更好？</h2>
@@ -204,7 +207,7 @@
       <p class="subtle">使用当前城市，重新计算同一配置下的五种方案。现场快跑使用 35 代。</p>
       <div class="dialog-fields">
         <label>建设预算 <input id="live-budget" type="number" min="160" max="750" step="1" required></label>
-        <label>随机种子 <input id="seed" type="number" min="0" max="99999" step="1" value="42" required></label>
+        <label>随机种子 <input id="seed" type="number" min="0" max="99999" step="1" value="3040" required></label>
         <label class="check"><input id="live-feedback" type="checkbox" checked>ACO 拥堵反反馈</label>
         <label class="check"><input id="live-immune" type="checkbox" checked>Memetic 免疫抑制</label>
       </div>

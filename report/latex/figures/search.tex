@@ -1,0 +1,32 @@
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  processbox/.style={draw=navy!70,fill=fog,rounded corners=2pt,line width=.6pt,
+    minimum height=1.03cm,text width=3.85cm,align=center,inner sep=2.6pt},
+  result/.style={processbox,fill=navy,text=white,draw=navy},
+  local/.style={processbox,draw=teal,fill=teal!5},
+  flowline/.style={line width=.72pt,draw=muted,rounded corners=2pt},
+  arrow/.style={flowline,-{Stealth[length=2.1mm,width=1.65mm]}},
+  tag/.style={font=\footnotesize,text=muted,inner sep=2pt}]
+\node[processbox] (init) at (-5.66,0) {初始化并评价种群};
+\node[processbox] (eval) at (0,0) {更新历史最优可行解};
+\node[diamond,aspect=3.7,align=center,draw=teal,fill=teal!6,line width=.7pt,
+  inner sep=.8pt,minimum width=4.8cm,minimum height=1.28cm] (test) at (0,-1.70) {已完成 55 代？};
+\node[result] (output) at (-5.66,-1.70) {输出最优可行解};
+\node[processbox] (elite) at (-3.25,-3.90) {按评分保留两名精英};
+\node[processbox] (parent) at (3.25,-3.90) {免疫抑制与亲本选择};
+\node[local] (keep) at (-3.25,-5.58) {首位精英执行退火\\次位精英直接保留};
+\node[local] (child) at (3.25,-5.58) {整线交叉、变异与成环\\部分子代执行退火};
+\node[processbox] (next) at (0,-7.58) {合并精英与 16 个子代};
+\draw[arrow] (init)--(eval);
+\draw[arrow] (eval)--(test);
+\draw[arrow] (test.west)--node[tag,above]{是}(output.east);
+\coordinate (split) at (0,-2.92);
+\draw[flowline] (test.south)--node[tag,right]{否}(split);
+\draw[arrow] (split)-|(elite.north);
+\draw[arrow] (split)-|(parent.north);
+\draw[arrow] (elite)--(keep);
+\draw[arrow] (parent)--(child);
+\coordinate (join) at (0,-6.60);
+\draw[flowline] (keep.south)|-(join)-|(child.south);
+\draw[arrow] (join)--(next);
+\draw[arrow] (next.east)--(6.68,-7.58)--(6.68,0)--node[tag,above]{评价新种群}(eval.east);
+\end{tikzpicture}

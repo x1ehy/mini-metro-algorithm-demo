@@ -1,4 +1,5 @@
 import math
+from itertools import combinations, pairwise
 from pathlib import Path
 import random
 import sys
@@ -8,7 +9,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code"))
 
-from core.city_model import City, Station, create_hangzhou_lite_city, create_mini_exact_city
+from core.city_model import (
+    City, Station, create_hangzhou_lite_city, create_mini_exact_city, create_shanghai_city, _segments_intersect,
+)
 from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
 from experiments.run_benchmarks import exhaustive_open_lines
 from lab import three_station_examples
@@ -83,6 +86,28 @@ class RoutingTests(unittest.TestCase):
         self.assertTrue(city.crosses_river[stops["钱江新城"].id][stops["奥体中心"].id])
 
 
+    def test_shanghai_map_and_crossing_costs(self):
+        city = create_shanghai_city()
+        stops = {s.name: s for s in city.stations}
+        self.assertEqual(len(stops), 28)
+        self.assertEqual(sum(st.side for st in city.stations), 11)
+        self.assertEqual(city.geography["river_name"], "黄浦江")
+        self.assertNotIn("lake", city.geography)
+        self.assertAlmostEqual(sum(map(sum, city.od)), 10000)
+        self.assertLess(stops["虹桥火车站"].x, stops["人民广场"].x)
+        self.assertLess(stops["人民广场"].x, stops["陆家嘴"].x)
+        self.assertGreater(stops["五角场"].y, stops["徐家汇"].y)
+        west, east = stops["南京东路"].id, stops["陆家嘴"].id
+        self.assertTrue(city.crosses_river[west][east])
+        self.assertAlmostEqual(city.build_cost[west][east], city.dist[west][east] * 2.2)
+        self.assertFalse(city.crosses_river[west][stops["人民广场"].id])
+        for a, b in combinations(city.stations, 2):
+            hits = sum(_segments_intersect((a.x, a.y), (b.x, b.y), p, q)
+                       for p, q in pairwise(city.river_polyline))
+            self.assertEqual(hits % 2, a.side ^ b.side)
+            self.assertEqual(city.crosses_river[a.id][b.id], hits > 0)
+
+
 class SolverTests(unittest.TestCase):
     def test_branch_bound_keeps_empty_network_if_starting_line_is_worse(self):
         city = create_mini_exact_city(4, seed=14)
@@ -113,7 +138,7 @@ class SolverTests(unittest.TestCase):
         child = _line_crossover(a, b, random.Random(42))
         self.assertEqual([line.line_id for line in child.lines], [0, 1, 3])
 
-    def test_resilience_reorder_keeps_a_new_minimum_in_history(self):
+    def test_last_generation_minimum_and_outage_measurement(self):
         old = MetroNetwork([MetroLine(0, [0, 1])])
         new = MetroNetwork([MetroLine(0, [1, 2])])
         classes = {
@@ -139,7 +164,7 @@ class SolverTests(unittest.TestCase):
             with patch("solvers.memetic_metro._line_crossover", side_effect=[old.copy() for _ in range(9)] + [new]):
                 result = run_memetic_metro(
                     None, ToyEvaluator(), [old], pop_size=3, generations=10, use_sa=False,
-                    use_immune=False, two_stage_resilience=True,
+                    use_immune=False,
                 )
         self.assertEqual(result.best_net, new)
         self.assertEqual(result.history[-1][1], 1.0)
@@ -153,6 +178,35 @@ class SolverTests(unittest.TestCase):
         self.assertFalse(result.timed_out)
         self.assertGreater(count, 1)
         self.assertAlmostEqual(result.best_eval.objective, answer)
+
+
+class FixedCaseTests(unittest.TestCase):
+    def test_identical_population_even_with_loop_seed(self):
+        city = create_mini_exact_city(6, seed=7)
+        net = MetroNetwork([MetroLine(0, [0, 1, 2, 3, 4], True)])
+        variants = [
+            run_memetic_metro(city, MetroEvaluator(city), [net], generations=0,
+                              use_sa=i>=1, use_loop_op=i>=2,
+                              use_immune=i>=3)
+            for i in range(4)
+        ]
+        self.assertEqual(len({v.initial_digest for v in variants}), 1)
+        self.assertTrue(net.lines[0].is_loop)
+        self.assertTrue(all(v.history == variants[0].history for v in variants))
+
+    def test_fourth_step_is_the_horizontal_result(self):
+        from lab import load_page_data
+        from experiments.run_benchmarks import standard_cases, stage_methods
+        h = standard_cases(load_page_data())["hangzhou"]
+        rows = stage_methods(h)
+        self.assertIs(rows[-1], h["methods"][-1])
+        self.assertEqual([m["id"] for m in rows], ["ga", "sa", "loop", "memetic"])
+        self.assertTrue(rows[-1]["switches"]["immune"])
+        self.assertFalse(rows[-2]["switches"]["immune"])
+        off = next(c for c in load_page_data()["cases"] if c["city"]=="hangzhou"
+                   and c["mechanism"]=="immune-off")
+        for key in ("history","metrics","diversity","lines","evaluations"):
+            self.assertEqual(rows[-2][key],off["methods"][-1][key])
 
 
 if __name__ == "__main__":

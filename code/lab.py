@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import replace
+from concurrent.futures import ProcessPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -11,14 +12,13 @@ from threading import Lock
 
 from core.city_model import City, Station
 from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
-from core.study import CITY_FACTORIES, StudyConfig, export_study, run_study
+from core.study import CITY_FACTORIES, MAIN_CITIES, StudyConfig, export_study, run_study
 
 
 CODE_DIR = Path(__file__).resolve().parent
 DATA_PATH = CODE_DIR / "outputs" / "study_results.json"
 PAGE_PATH = CODE_DIR.parent / "pre" / "index.html"
 WEB_DIR = CODE_DIR / "web"
-ABSTRACT_CASE_PATH = CODE_DIR / "data" / "hangzhou_abstract.json"
 PRESETS = {"tight": 0.8, "standard": 1.0, "expanded": 1.2}
 
 
@@ -33,31 +33,44 @@ def write_file(path: Path, content: str) -> None:
     Path(temporary.name).replace(path)
 
 
-def generate_data() -> None:
+def study_settings(key):
     base = StudyConfig()
-    cases = []
-    for key, factory in CITY_FACTORIES.items():
-        standard_budget = factory().budget_max
-        for preset, multiplier in PRESETS.items():
-            budget = round(standard_budget * multiplier)
-            configs = {"standard": base}
-            if preset == "standard":
-                configs.update({
-                    "feedback-off": replace(base, feedback=False),
-                    "immune-off": replace(base, immune=False),
-                })
-            for mechanism, config in configs.items():
-                print(f"{key} | budget={budget} | {mechanism}", flush=True)
-                case = export_study(key, config, *run_study(key, config, budget))
-                cases.append({"preset": preset, "mechanism": mechanism, **case})
-    dataset = {
-        "version": 1,
-        "python": platform.python_version(),
-        "command": "python -B -X utf8 code/lab.py generate",
-        "cases": cases,
-    }
-    write_file(DATA_PATH, serialize(dataset) + "\n")
-    print(DATA_PATH)
+    standard_budget = CITY_FACTORIES[key]().budget_max
+    for preset, multiplier in PRESETS.items():
+        budget = round(standard_budget * multiplier)
+        yield preset, "standard", base, budget
+        if preset == "standard":
+            yield preset, "feedback-off", replace(base, feedback=False), budget
+            yield preset, "immune-off", replace(base, immune=False), budget
+
+
+def solve_case(job):
+    key, preset, mechanism, config, budget = job
+    steps = key == "hangzhou" and preset == mechanism == "standard"
+    item = export_study(key,config,*run_study(key,config,budget,steps=steps))
+    if steps:
+        full = item["methods"]
+        stages = full[3:]
+        item["steps"] = stages[1:-1]
+        for idx, m in enumerate(stages):
+            old = stages[idx-1]["history"][-1][1] if idx else None
+            m["gain_pct"] = 100*(1-m["history"][-1][1]/old) if old else None
+            m["switches"] = dict(sa=idx>=1,loop=idx>=2,immune=idx>=3)
+        item["methods"] = full[:4]+full[-1:]
+    if key=="hangzhou_abstract":
+        item["archived_from"]="ec98aae (geometry only)"
+    print(key,preset,mechanism,item["methods"][-1]["metrics"]["obj"],flush=True)
+    return dict(preset=preset,mechanism=mechanism,**item)
+
+
+def generate_data():
+    jobs=[(key,*setting) for key in MAIN_CITIES for setting in study_settings(key)]
+    jobs.append(("hangzhou_abstract","standard","standard",StudyConfig(),480))
+    with ProcessPoolExecutor(max_workers=10) as pool:
+        items=list(pool.map(solve_case,jobs))
+    dataset=dict(version=3,python=platform.python_version(),command="python -B code/lab.py generate",
+                 cases=items[:-1],examples=items[-1:])
+    write_file(DATA_PATH,serialize(dataset)+"\n")
 
 
 def three_station_examples() -> dict:
@@ -93,7 +106,6 @@ def three_station_examples() -> dict:
 
 def load_page_data() -> dict:
     dataset = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    dataset["examples"] = [json.loads(ABSTRACT_CASE_PATH.read_text(encoding="utf-8"))]
     dataset["lesson"] = three_station_examples()
     return dataset
 

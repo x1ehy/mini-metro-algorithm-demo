@@ -5,10 +5,11 @@ Supports clean ablation toggles:
   - use_sa               : Embed Simulated Annealing topology local refinement (Lec.9 + Lec.15)
   - use_loop_op          : Enable Smart Loop Closure operator (ring-line emergence)
   - use_immune           : Enable Jaccard edge-set immune concentration suppression (Lec.14)
-  - two_stage_resilience : Reorder elites using the top three networks every ten generations.
 Population Jaccard distance measures edge-set diversity, independent of the objective.
 """
 from dataclasses import dataclass
+import hashlib
+import json
 import math
 import random
 from typing import List, Tuple
@@ -24,6 +25,7 @@ class MemeticRunResult:
     history: List[Tuple[int, float, float]]       # (gen, best_obj, avg_commute_min)
     diversity_history: List[Tuple[int, float]]    # (gen, mean_pairwise_jaccard_distance)
     snapshots: List[Tuple[int, MetroNetwork, EvalResult]]
+    initial_digest: str
 
 
 def _jaccard_similarity(net_a: MetroNetwork, net_b: MetroNetwork) -> float:
@@ -210,32 +212,32 @@ def run_memetic_metro(
     use_sa: bool = True,
     use_loop_op: bool = True,
     use_immune: bool = True,
-    two_stage_resilience: bool = True,
-    seed: int = 42,
+    seed: int = 3040,
 ) -> MemeticRunResult:
-    """Configurable Memetic solver supporting full 4-stage ablation study."""
+    """Four stages from the pure GA baseline to IM-SA-MA."""
     if not seed_networks or pop_size < 2 or len(seed_networks) > pop_size or generations < 0:
         raise ValueError("Memetic search needs nonempty seeds fitting a population of at least two")
     rng = random.Random(seed)
 
+    # Same open population and RNG state across stages. Loop mutation starts at generation 1.
     pop: List[Tuple[MetroNetwork, EvalResult]] = []
     for sn in seed_networks:
         c = sn.copy()
-        if not use_loop_op:
-            for ln in c.lines:
-                ln.is_loop = False
+        for ln in c.lines:
+            ln.is_loop = False
         pop.append((c, evaluator.evaluate(c)))
     while len(pop) < pop_size:
         base = rng.choice(seed_networks)
         mut = base.copy()
-        if not use_loop_op:
-            for line in mut.lines:
-                line.is_loop = False
+        for line in mut.lines:
+            line.is_loop = False
         for _ in range(rng.randint(2, 6)):
-            mut = mutate_metro_topology(city, mut, rng, use_loop_op=use_loop_op)
+            mut = mutate_metro_topology(city, mut, rng, use_loop_op=False)
         pop.append((mut, evaluator.evaluate(mut)))
 
     pop.sort(key=lambda x: x[1].objective)
+    initial = [[(ln.line_id, ln.stations, ln.is_loop) for ln in net.lines] for net, _ in pop]
+    initial_digest = hashlib.sha256(json.dumps(initial).encode()).hexdigest()
     best_net = MetroNetwork([])
     best_ev = evaluator.evaluate(best_net)
 
@@ -301,18 +303,6 @@ def run_memetic_metro(
         pop = sorted(offspring, key=lambda x: x[1].objective)[:pop_size]
         record_feasible_best()
 
-        # Affects the next round of elitism, not the recorded minimum of J(G).
-        if two_stage_resilience and gen % 10 == 0:
-            top_scored = []
-            for idx in range(min(3, len(pop))):
-                ev_r = evaluator.evaluate(pop[idx][0], compute_resilience=True)
-                proxy = ev_r.objective + 2.5 * ev_r.resilience_degradation
-                top_scored.append((proxy, idx, ev_r))
-            top_scored.sort(key=lambda x: x[0])
-            win_idx = top_scored[0][1]
-            if win_idx != 0:
-                pop[0], pop[win_idx] = pop[win_idx], pop[0]
-
         history.append((gen, best_ev.objective, best_ev.avg_commute_min))
         diversity_history.append((gen, _population_diversity(pop)))
         if gen in snap_gens:
@@ -327,5 +317,5 @@ def run_memetic_metro(
         best_eval=best_ev,
         history=history,
         diversity_history=diversity_history,
-        snapshots=snapshots,
+        snapshots=snapshots, initial_digest=initial_digest,
     )

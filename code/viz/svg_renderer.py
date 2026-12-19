@@ -27,7 +27,7 @@ def _station_layer(city: City, ev: EvalResult, project) -> list[str]:
     """Place labels outside station markers and previously placed text on each slide."""
     points = [project(st.x, st.y) for st in city.stations]
     busy = [(x - 10, y - 10, x + 10, y + 10) for x, y in points]
-    if city.geography:
+    if city.geography and city.geography.get("lake"):
         x, y = project(*city.geography["lake"]["label"])
         busy.append((x - 14, y - 14, x + 14, y + 6))
     marks, labels = [], []
@@ -48,7 +48,7 @@ def _station_layer(city: City, ev: EvalResult, project) -> list[str]:
         half = len(st.name) * 6.2 + 2
         side = half + 15
         for dx, dy in ((0, 19), (0, -19), (side, 0), (-side, 0), (side, 15), (-side, 15),
-                       (side, -15), (-side, -15)):
+                       (side, -15), (-side, -15), (-side, -25), (side, 25)):
             cx, cy = x + dx, y + dy
             box = (cx - half, cy - 8, cx + half, cy + 8)
             if any(box[0] < r and box[2] > l and box[1] < b and box[3] > t for l, t, r, b in busy):
@@ -98,7 +98,8 @@ def _render_panel_svg(
     elems.append(f'<clipPath id="{clip_id}"><rect x="{ox}" y="{map_oy}" width="{pw}" height="{map_ph}"/></clipPath>')
     elems.append(f'<g clip-path="url(#{clip_id})">')
 
-    # Smooth Qiantang River ribbon
+    # Width is schematic. Keep the bends of the Huangpu clear of nearby stations.
+    width, inner = (10, 6) if city.geography and city.geography.get("river_name") == "黄浦江" else (26, 14)
     rpts = [map_point(rx, ry) for rx, ry in city.river_polyline]
     path_d = f"M {rpts[0][0]:.1f} {rpts[0][1]:.1f}"
     for i in range(1, len(rpts)):
@@ -107,12 +108,12 @@ def _render_panel_svg(
         path_d += f" Q {rpts[i - 1][0]:.1f} {rpts[i - 1][1]:.1f} {mx:.1f} {my:.1f}"
     path_d += f" L {rpts[-1][0]:.1f} {rpts[-1][1]:.1f}"
     elems.append(
-        f'<path d="{path_d}" fill="none" stroke="#B7E1F4" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>'
+        f'<path d="{path_d}" fill="none" stroke="#B7E1F4" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"/>'
     )
     elems.append(
-        f'<path d="{path_d}" fill="none" stroke="#D7EFFA" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>'
+        f'<path d="{path_d}" fill="none" stroke="#D7EFFA" stroke-width="{inner}" stroke-linecap="round" stroke-linejoin="round"/>'
     )
-    if city.geography:
+    if city.geography and city.geography.get("lake"):
         lake = city.geography["lake"]
         for polygon in lake["polygons"]:
             rings = []
@@ -191,11 +192,14 @@ def render_comparison_svg(
     history: List[Tuple[int, float, float]],
     out_path: str,
     snapshot_generations: list[int] | None = None,
+    seed: int | None = None,
 ) -> None:
     """A widescreen comparison, with the same replay markers as the offline exhibit."""
     title = city.name.split("(")[-1].rstrip(")") if "(" in city.name else city.name
     if city.name.startswith("Hangzhou"):
         title = "杭州" + title
+    if seed is not None:
+        title += f" · 种子 {seed}"
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" '
         'font-family="Microsoft YaHei UI, PingFang SC, sans-serif" fill="#19252D">',
@@ -435,7 +439,7 @@ function draw() {{
     ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke();
   }});
 
-  if (DATA.geography) {{
+  if (DATA.geography?.lake) {{
     const lake = DATA.geography.lake;
     ctx.beginPath();
     for (const polygon of lake.polygons) {{
@@ -605,69 +609,41 @@ def render_complexity_svg(
         f.write("\n".join(parts))
 
 
-def render_ablation_svg(
-    curves: List[Tuple[str, str, List[Tuple[int, float, float]]]],
-    div_no_imm: List[Tuple[int, float]],
-    div_with_imm: List[Tuple[int, float]],
-    out_path: str,
-) -> None:
-    """Exp 4 Chart: Left = 4-Stage Ablation Convergence; Right = Population Jaccard Diversity."""
-    w, h = 1160, 430
+def render_ablation_svg(stages, seed, out_path):
+    """Use every recorded generation in both panels, with one shared legend."""
+    colors = ("#637780", "#166579", "#b3750e", "#745198")
+    labels = ("纯 GA", "+ 模拟退火", "+ 成环", "+ 免疫")
     parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
-        f'<rect width="{w}" height="{h}" fill="#EAE5DB"/>',
-        '<text x="580" y="32" text-anchor="middle" font-family="PingFang SC, Helvetica Neue, sans-serif" '
-        'font-size="18" font-weight="800" fill="#1D1D1F">实验 4：四阶消融收敛曲线与种群多样性</text>',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480" '
+        'font-family="Microsoft YaHei UI, PingFang SC, sans-serif" fill="#19252d">',
+        '<rect width="1200" height="480" fill="#f1f5f7"/>',
+        f'<text x="32" y="37" font-size="21" font-weight="700">杭州钱塘江 · 分步融合</text>',
+        f'<text x="1165" y="36" font-size="15" text-anchor="end">预算 480　·　种子 {seed}　·　同一初始种群</text>',
     ]
-
-    # Left Panel: Ablation Convergence
-    parts.append('<rect x="20" y="48" width="590" height="362" rx="12" fill="#F7F5F0" stroke="#DDD8CE"/>')
-    parts.append('<text x="315" y="74" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="13.5" font-weight="700" fill="#222">(a) 目标函数 J(G) 四阶消融对比</text>')
-    gx0, gx1, gy0, gy1 = 78.0, 585.0, 92.0, 368.0
-    all_y = [pt[1] for _, _, hist in curves for pt in hist]
-    y_min, y_max = min(all_y) * 0.96, max(all_y) * 1.03
-    y_span = max(y_max - y_min, 1e-3)
-    max_g = max(pt[0] for _, _, hist in curves for pt in hist) or 1
-
-    for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
-        yy = gy1 - frac * (gy1 - gy0)
-        parts.append(f'<line x1="{gx0}" y1="{yy:.1f}" x2="{gx1}" y2="{yy:.1f}" stroke="#E2DDD2"/>')
-        parts.append(f'<text x="{gx0 - 6}" y="{yy + 4:.1f}" text-anchor="end" font-family="Menlo, monospace" font-size="10" fill="#555">{y_min + frac * y_span:.1f}</text>')
-
-    for idx, (label, color, hist) in enumerate(curves):
-        pts = [
-            f"{gx0 + (g / max_g) * (gx1 - gx0):.1f},{gy1 - ((obj - y_min) / y_span) * (gy1 - gy0):.1f}"
-            for g, obj, _ in hist
-        ]
-        parts.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{color}" stroke-width="2.8"/>')
-        ly = 104 + idx * 20
-        parts.append(f'<line x1="360" y1="{ly}" x2="386" y2="{ly}" stroke="{color}" stroke-width="3"/>')
-        parts.append(f'<text x="394" y="{ly + 4}" font-family="PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#222">{label} ({hist[-1][1]:.2f})</text>')
-
-    # Right Panel: Jaccard Diversity
-    parts.append('<rect x="630" y="48" width="510" height="362" rx="12" fill="#F7F5F0" stroke="#DDD8CE"/>')
-    parts.append('<text x="885" y="74" text-anchor="middle" font-family="PingFang SC, sans-serif" font-size="13.5" font-weight="700" fill="#222">(b) 免疫浓度抑制对种群拓扑多样性的维持</text>')
-    dx0, dx1, dy0, dy1 = 688.0, 1115.0, 92.0, 368.0
-    max_dg = max(p[0] for p in div_with_imm) or 1
-    max_d = max(max(p[1] for p in div_no_imm), max(p[1] for p in div_with_imm), 0.5) * 1.1
-
-    for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
-        yy = dy1 - frac * (dy1 - dy0)
-        parts.append(f'<line x1="{dx0}" y1="{yy:.1f}" x2="{dx1}" y2="{yy:.1f}" stroke="#E2DDD2"/>')
-        parts.append(f'<text x="{dx0 - 6}" y="{yy + 4:.1f}" text-anchor="end" font-family="Menlo, monospace" font-size="10" fill="#555">{frac * max_d:.2f}</text>')
-
-    for label, color, dhist, ly in [
-        ("无免疫抑制", "#A86F0C", div_no_imm, 108),
-        ("开启免疫抑制", "#1D70B8", div_with_imm, 130),
-    ]:
-        pts = [
-            f"{dx0 + (g / max_dg) * (dx1 - dx0):.1f},{dy1 - (d / max_d) * (dy1 - dy0):.1f}"
-            for g, d in dhist
-        ]
-        parts.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{color}" stroke-width="2.8"/>')
-        parts.append(f'<line x1="875" y1="{ly}" x2="901" y2="{ly}" stroke="{color}" stroke-width="3"/>')
-        parts.append(f'<text x="909" y="{ly + 4}" font-family="PingFang SC, sans-serif" font-size="11" font-weight="600" fill="#222">{label}</text>')
-
+    for i, (name,color) in enumerate(zip(labels,colors)):
+        x=122+i*270
+        parts.append(f'<path stroke="{color}" stroke-width="4" d="M{x} 73h31"/>')
+        parts.append(f'<text x="{x+42}" y="78" font-size="16">{name}</text>')
+    for col,(field,title) in enumerate([("history","历史最优可行评分 J(G)"),("diversity","种群平均 Jaccard 距离")]):
+        left=85+col*590
+        values=[pt[1] for m in stages for pt in m[field]]
+        low,high=(int(min(values))-1,int(max(values))+1) if not col else (0,(int(max(values)*10)+1)/10)
+        parts.append(f'<rect x="{left-65}" y="105" width="570" height="353" rx="12" fill="white"/>')
+        parts.append(f'<text x="{left-42}" y="139" font-size="17" font-weight="700">{title}</text>')
+        def point(g,v):
+            return left+470*g/55,408-240*(v-low)/(high-low)
+        for j in range(6):
+            value=low+(high-low)*j/5
+            y=point(0,value)[1]
+            parts.append(f'<path stroke="#dde6eb" d="M{left} {y}h470"/>')
+            parts.append(f'<text x="{left-10}" y="{y+5}" text-anchor="end" font-size="13">{value:.2f}</text>')
+        for j in (0,10,20,30,40,55):
+            x=point(j,low)[0]
+            parts.append(f'<text x="{x}" y="435" text-anchor="middle" font-size="13">{j}</text>')
+        parts.append(f'<text x="{left+491}" y="435" font-size="13">代</text>')
+        for m,color in zip(stages,colors):
+            pts=" ".join("%.2f,%.2f"%point(g,v) for g,v,*_ in m[field])
+            parts.append(f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="2.2" stroke-linejoin="round"/>')
     parts.append("</svg>")
-    with open(out_path, "w", encoding="utf-8") as f:
+    with open(out_path,"w",encoding="utf-8") as f:
         f.write("\n".join(parts))

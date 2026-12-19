@@ -6,8 +6,10 @@ Includes:
   2. create_twin_river_city()     — 24 stations dual-core metropolis across a central river
   3. create_mini_exact_city(n)    — small instances for branch and bound
   4. create_synthetic_city(n)     — arbitrary N stations for Dijkstra vs Floyd complexity scaling
+  5. create_shanghai_city()       — 28 anchors on both banks of the Huangpu
 """
 from dataclasses import dataclass
+from itertools import pairwise
 import json
 import math
 from pathlib import Path
@@ -140,9 +142,9 @@ class City:
         return math.degrees(math.acos(cos_val))
 
 
-def create_hangzhou_lite_city() -> City:
-    """Place the 28 simulated demand nodes at their WGS84 reference stations."""
-    path = Path(__file__).resolve().parents[1] / "data" / "hangzhou.json"
+def _load_geography(file_name: str):
+    """Use one local scale on both axes, with north up and a map width of 100."""
+    path = Path(__file__).resolve().parents[1] / "data" / file_name
     data = json.loads(path.read_text(encoding="utf-8"))
     anchors = {point["name"]: (point["lon"], point["lat"]) for point in data["stations"]}
     west = min(lon for lon, _ in anchors.values()) - 0.018
@@ -155,6 +157,25 @@ def create_hangzhou_lite_city() -> City:
     def project(lon: float, lat: float) -> Tuple[float, float]:
         return (lon - west) * longitude_scale * scale, (lat - south) * scale
 
+    points = {name: project(*coords) for name, coords in anchors.items()}
+    river = [project(*point) for point in data["river"]]
+    geography = {"extent": (100, (north - south) * scale)}
+    if "lake" in data:
+        lake = data["lake"]
+        geography["lake"] = {
+            "name": lake["name"],
+            "label": project(*lake["position"]),
+            "polygons": [
+                [[project(*point) for point in ring] for ring in polygon]
+                for polygon in lake["polygons"]
+            ],
+        }
+    return points, river, geography
+
+
+def create_hangzhou_lite_city() -> City:
+    """Place the 28 simulated demand nodes at their WGS84 reference stations."""
+    points, river, geography = _load_geography("hangzhou.json")
     raw = [
         ("紫金港", "square", 8.5, 6.5, 0),
         ("三墩", "circle", 9.0, 2.5, 0),
@@ -186,29 +207,96 @@ def create_hangzhou_lite_city() -> City:
         ("萧山科技", "square", 7.0, 6.5, 1),
     ]
     stations = [
-        Station(i, name, *project(*anchors[name]), stype, pop, jobs, side)
+        Station(i, name, *points[name], stype, pop, jobs, side)
         for i, (name, stype, pop, jobs, side) in enumerate(raw)
     ]
-    lake = data["lake"]
-    geography = {
-        "extent": (100, (north - south) * scale),
-        "lake": {
-            "name": lake["name"],
-            "label": project(*lake["position"]),
-            "polygons": [
-                [[project(*point) for point in ring] for ring in polygon]
-                for polygon in lake["polygons"]
-            ],
-        },
-    }
     return City(
         name="Hangzhou-Lite (钱塘江 28 站)",
         stations=stations,
-        river_polyline=[project(*point) for point in data["river"]],
+        river_polyline=river,
         budget_max=480.0,
         max_tunnels=5,
         river_cost_mult=2.2,
         geography=geography,
+    )
+
+
+def create_shanghai_city() -> City:
+    """Shanghai subset. Demand profiles are scenario assumptions, not measured traffic."""
+    points, river, geography = _load_geography("shanghai.json")
+    geography["river_name"] = "黄浦江"
+    profiles = {
+        "star": (7.0, 11.0, "虹桥火车站 上海火车站 上海南站 人民广场 世纪大道 龙阳路 东方体育中心"),
+        "triangle": (5.5, 10.0, "中山公园 静安寺 南京东路 豫园 徐家汇 五角场 打浦桥 陆家嘴"),
+        "square": (6.5, 10.5, "张江高科 广兰路 金桥路"),
+        "circle": (9.0, 3.5, "淞虹路 上海动物园 真如 莘庄 大连路 汶水路 巨峰路 蓝天路 三林 御桥"),
+    }
+    weights = {name: (kind, pop, jobs) for kind, (pop, jobs, names) in profiles.items()
+               for name in names.split()}
+    if weights.keys() != points.keys():
+        raise ValueError("Missing Shanghai anchor or demand profile")
+    stations = []
+    for name, (x, y) in points.items():
+        # The reach spans the study area from south to north. Count hits to the west.
+        side = sum((ay > y) != (by > y) and ax + (y - ay) * (bx - ax) / (by - ay) < x
+                   for (ax, ay), (bx, by) in pairwise(river)) % 2
+        stations.append(Station(len(stations), name, x, y, *weights[name], side))
+    return City("上海黄浦江 28 站", stations, river, budget_max=480.0, max_tunnels=5,
+                river_cost_mult=2.2, geography=geography)
+
+
+def create_abstract_city() -> City:
+    """28-station stylized Hangzhou map with Qiantang River."""
+    river = [
+        (0.0, 26.0),
+        (16.0, 28.0),
+        (32.0, 33.0),
+        (48.0, 38.0),
+        (64.0, 44.0),
+        (80.0, 52.0),
+        (100.0, 62.0),
+    ]
+    raw = [
+        ("紫金港", 18, 82, "square", 8.5, 6.5, 0),
+        ("三墩", 10, 88, "circle", 9.0, 2.5, 0),
+        ("未来科技城", 8, 66, "square", 7.0, 9.0, 0),
+        ("西溪", 22, 68, "circle", 7.5, 4.5, 0),
+        ("古荡", 30, 72, "circle", 8.0, 5.0, 0),
+        ("良渚", 28, 92, "circle", 8.5, 2.0, 0),
+        ("武林广场", 44, 68, "star", 6.0, 12.0, 0),
+        ("黄龙", 36, 60, "triangle", 5.5, 9.5, 0),
+        ("西湖文化", 48, 77, "triangle", 7.0, 8.0, 0),
+        ("拱宸桥", 44, 88, "circle", 8.5, 3.5, 0),
+        ("凤起路", 45, 58, "triangle", 6.0, 10.5, 0),
+        ("龙翔桥", 40, 50, "star", 5.5, 11.0, 0),
+        ("城站", 50, 48, "star", 6.5, 9.0, 0),
+        ("杭州东站", 64, 74, "star", 7.5, 11.5, 0),
+        ("丁桥", 62, 90, "circle", 9.0, 2.5, 0),
+        ("钱江新城", 60, 55, "triangle", 5.0, 12.0, 0),
+        ("九堡", 76, 76, "circle", 8.0, 4.0, 0),
+        ("下沙高教", 90, 74, "square", 9.0, 7.0, 0),
+        ("下沙金沙", 82, 63, "circle", 7.5, 4.5, 0),
+        ("之江", 22, 42, "circle", 8.0, 3.0, 0),
+        ("滨江高新", 44, 26, "square", 6.5, 11.5, 1),
+        ("江南大道", 54, 30, "triangle", 6.0, 10.0, 1),
+        ("奥体中心", 66, 36, "star", 6.5, 10.5, 1),
+        ("钱江世纪城", 75, 41, "triangle", 6.5, 9.5, 1),
+        ("浦沿", 35, 15, "circle", 9.0, 3.0, 1),
+        ("湘湖", 56, 14, "circle", 8.5, 3.5, 1),
+        ("萧山市心", 74, 22, "triangle", 8.5, 7.5, 1),
+        ("萧山科技", 90, 36, "square", 7.0, 6.5, 1),
+    ]
+    stations = [
+        Station(i, name, float(x), float(y), stype, float(pop), float(jobs), side)
+        for i, (name, x, y, stype, pop, jobs, side) in enumerate(raw)
+    ]
+    return City(
+        name="Hangzhou-Lite (钱塘江 28 站)",
+        stations=stations,
+        river_polyline=river,
+        budget_max=480.0,
+        max_tunnels=5,
+        river_cost_mult=2.2,
     )
 
 

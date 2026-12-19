@@ -1,0 +1,35 @@
+\newcommand{\CoverField}[1]{\underline{\makebox[7cm][c]{\strut#1}}}
+
+\begin{titlepage}
+\thispagestyle{empty}
+\setlength{\parindent}{0pt}
+\centering
+\vspace*{0.8cm}
+\makebox[\linewidth][c]{%
+\begin{minipage}[c]{7.5cm}
+  \includegraphics[width=\linewidth]{zju.jpg}
+\end{minipage}\hspace{0.55cm}%
+\begin{minipage}[c]{3.7cm}
+  \raggedright{\fontsize{23}{30}\selectfont\heiti 实验报告}
+\end{minipage}}
+\par\vspace{3.0cm}
+{\fontsize{27}{42}\selectfont\heiti
+  \TitleLineOne\par
+  \TitleLineTwo\par}
+\vspace{0.25cm}
+{\fontsize{16}{22}\selectfont\heiti \ReportVersion\ReportTerm\par}
+\vspace{1.6cm}
+{\fontsize{11pt}{13.2pt}\selectfont
+\renewcommand{\arraystretch}{2.45}
+\begin{tabular}{@{}r@{\hspace{0.7cm}}l@{}}
+  姓\quad 名： & \CoverField{\StudentName}\\
+  学\quad 号： & \CoverField{\StudentID}\\
+  学\quad 院： & \CoverField{\College}\\
+  专\quad 业： & \CoverField{\Major}\\
+  课\quad 程： & \CoverField{\CourseName}\\
+  指导教师： & \CoverField{\Instructor}\\
+\end{tabular}}
+\vfill
+{\fontsize{10.5pt}{12.6pt}\selectfont\ReportDate}\par
+\vspace*{0.8cm}
+\end{titlepage}

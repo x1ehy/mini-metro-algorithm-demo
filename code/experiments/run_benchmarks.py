@@ -1,68 +1,22 @@
-"""Four benchmark groups and release tables for Mini Metro."""
+"""Render the fixed case directly from lab.py data. No independent resampling."""
 
-import argparse
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from itertools import permutations, product
 import json
 from pathlib import Path
-import platform
-from statistics import mean, stdev
 import sys
-import time
 
 CODE_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(CODE_DIR))
 
-from core.baselines import build_greedy_demand_baseline, build_mst_baseline
-from core.city_model import create_hangzhou_lite_city, create_mini_exact_city, create_synthetic_city
 from core.evaluator import MetroEvaluator, MetroLine, MetroNetwork
-from core.study import CITY_FACTORIES, StudyConfig, export_metrics, export_study, fit_to_limits, run_study
-from lab import DATA_PATH, write_file
-from solvers.aco_metro import run_aco_metro
-from solvers.branch_bound import solve_branch_and_bound
-from solvers.memetic_metro import run_memetic_metro
-from viz.svg_renderer import render_ablation_svg, render_comparison_svg, render_complexity_svg
+from core.study import CASE_SEED, CITY_FACTORIES, StudyConfig
+from lab import DATA_PATH, write_file, build_page
+from viz.svg_renderer import render_ablation_svg, render_comparison_svg
 
 
 OUT_DIR = CODE_DIR / "outputs"
-REPORT_PATH = CODE_DIR.parent / "report" / "实验与展示结果.md"
-
-
-def run_exp1_complexity(out_dir: Path) -> list:
-    records = []
-    for n in (16, 28, 42, 56):
-        city = create_synthetic_city(n, seed=100 + n)
-        evaluator = MetroEvaluator(city)
-        network = build_mst_baseline(city, num_lines=max(4, n // 8))
-        _, _, expanded = evaluator._build_expanded_graph(network)
-        dijkstra = evaluator.sparse_dijkstra_all_pairs(network)
-        floyd = evaluator.floyd_all_pairs(network)
-        pairs = [
-            (dijkstra[i][j], floyd[i][j])
-            for i in range(n)
-            for j in range(n)
-        ]
-        if any((d < 1e12) != (f < 1e12) for d, f in pairs):
-            raise AssertionError("Dijkstra/Floyd reachability disagreement")
-        max_error = max(abs(d - f) for d, f in pairs if d < 1e12)
-        if max_error > 1e-9:
-            raise AssertionError("Dijkstra/Floyd distance disagreement")
-
-        timings = []
-        for shortest in (evaluator.sparse_dijkstra_all_pairs, evaluator.floyd_all_pairs):
-            start = time.perf_counter()
-            for _ in range(8):
-                shortest(network)
-            timings.append((time.perf_counter() - start) * 1000 / 8)
-        records.append({"n": n, "expanded": expanded,
-                        "dijkstra_ms": round(timings[0], 4), "floyd_ms": round(timings[1], 4),
-                        "max_error": max_error})
-        print(f"  N={n} V={expanded} max_error={max_error:.2g}", flush=True)
-    render_complexity_svg(
-        [(r["n"], r["expanded"], r["dijkstra_ms"], r["floyd_ms"]) for r in records],
-        out_dir / "exp1_complexity.svg",
-    )
-    return records
+REPORT_PATH = CODE_DIR.parent / "report" / "实验报告.md"
 
 
 def exhaustive_open_lines(evaluator: MetroEvaluator) -> tuple[float, int]:
@@ -81,38 +35,6 @@ def exhaustive_open_lines(evaluator: MetroEvaluator) -> tuple[float, int]:
                 best = min(best, evaluator.evaluate(net).objective)
                 feasible_count += 1
     return best, feasible_count
-
-
-def run_exp2_search() -> dict:
-    city = create_mini_exact_city(4, seed=14)
-    evaluator = MetroEvaluator(city)
-    tiny = solve_branch_and_bound(
-        city, evaluator, build_mst_baseline(city, 2), max_lines=2, time_limit_sec=10, complete=True
-    )
-    oracle, feasible_count = exhaustive_open_lines(evaluator)
-    if tiny.timed_out or abs(tiny.best_eval.objective - oracle) > 1e-8:
-        raise AssertionError("Complete branch and bound disagrees with the independent oracle")
-    print(f"  N=4 exact comparison passed: {oracle:.4f}", flush=True)
-    exact = {"n": 4, "bnb_obj": round(tiny.best_eval.objective, 5), "oracle_obj": round(oracle, 5),
-             "oracle_feasible_networks": feasible_count, "bnb_nodes": tiny.nodes_explored,
-             "bnb_pruned": tiny.nodes_pruned, "domain": "at most two simple open lines"}
-    larger = []
-    for n in (6, 7, 8, 9):
-        city = create_mini_exact_city(n, seed=10 + n)
-        evaluator = MetroEvaluator(city)
-        mst = fit_to_limits(build_mst_baseline(city, 2), evaluator)
-        branch = solve_branch_and_bound(city, evaluator, mst, max_lines=2, time_limit_sec=2.5)
-        aco, aco_eval, _ = run_aco_metro(city, evaluator, num_lines=2, num_ants=10, iterations=25)
-        memetic = run_memetic_metro(city, evaluator, [mst, aco], pop_size=12, generations=25, sa_steps=10)
-        larger.append({
-            "n": n, "bnb_obj": round(branch.best_eval.objective, 4), "bnb_nodes": branch.nodes_explored,
-            "bnb_pruned": branch.nodes_pruned, "bnb_time_ms": round(branch.runtime_sec * 1000, 2),
-            "bnb_timeout": branch.timed_out, "aco_obj": round(aco_eval.objective, 4),
-            "memetic_obj": round(memetic.best_eval.objective, 4),
-        })
-        print(f"  N={n} restricted, timeout={branch.timed_out}", flush=True)
-    return {"exact_oracle": exact, "restricted": larger,
-            "restriction": "at most two open lines, first start up to 3, extensions up to 4, length up to 6"}
 
 
 def standard_cases(dataset: dict) -> dict:
@@ -137,165 +59,57 @@ def render_cached_case(city_key: str, cached: dict, out_dir: Path) -> None:
         networks.extend((network, result))
     render_comparison_svg(city, *networks, methods["memetic"]["history"],
                           out_dir / f"exp3_{city_key}_comparison.svg",
-                          [frame["generation"] for frame in methods["memetic"]["frames"]])
+                          [frame["generation"] for frame in methods["memetic"]["frames"]], CASE_SEED)
 
 
-def summary_rows(case: dict) -> list:
-    return [
-        {"id": method["id"], "alg": method["name"], **method["metrics"],
-         "time_sec": method["time_sec"], "evaluations": method["evaluations"]}
-        for method in case["methods"]
-    ]
+def stage_methods(case):
+    return [case['methods'][3], *case['steps'], case['methods'][4]]
 
 
-def run_exp3_cities(dataset: dict, seeds: list[int], out_dir: Path) -> tuple[dict, dict]:
-    standard = standard_cases(dataset)
-    current, repeated = {}, {}
-    metrics = ("obj", "commute_min", "served_pct", "hub_fail_pct", "time_sec", "evaluations")
-    for key, cached in standard.items():
-        render_cached_case(key, cached, out_dir)
-        current[key] = summary_rows(cached)
-        config = StudyConfig(**cached["config"])
-        trials = {}
-        for seed in seeds:
-            if seed == config.seed:
-                case = cached
-            else:
-                settings = replace(config, seed=seed)
-                case = export_study(key, settings, *run_study(key, settings, cached["budget"]))
-            trials[str(seed)] = summary_rows(case)
-            print(f"  {key} seed={seed}", flush=True)
-        statistics = {}
-        for index, method in enumerate(current[key]):
-            observations = [trial[index] for trial in trials.values()]
-            statistics[method["id"]] = {
-                field: {"mean": round(mean(row[field] for row in observations), 4),
-                        "sd": round(stdev(row[field] for row in observations), 4) if len(observations) > 1 else None}
-                for field in metrics
-            }
-        repeated[key] = {"case": cached["city_name"], "settings": asdict(config),
-                         "failure_station": cached["stations"][cached["failure_station"]]["name"],
-                         "trials": trials, "summary": statistics}
-    return current, repeated
+def tables(dataset):
+    standard=standard_cases(dataset)
+    result={}
+    for city,c in standard.items():
+        lines=["| 方法 | J(G) ↓ | 通勤 / 分钟 | 需求覆盖率 | 拥堵罚分 | 造价 | 跨江段数 | 关站增幅 |",
+               "|---|---:|---:|---:|---:|---:|---:|---:|"]
+        for m in c['methods']:
+            v=m['metrics']
+            j=f"{v['obj']:.4f}"
+            if m['id']=='memetic':
+                j=f"**{j}**"
+            lines.append(f"| {m['name']} | {j} | {v['commute_min']:.2f} | {v['served_pct']:.2f}% | "
+                         f"{v['congestion_penalty']:.2f} | {v['cost']:.2f} | {v['tunnels']} | {v['hub_fail_pct']:.2f}% |")
+        result[city]="\n".join(lines)
+    lines=["| 杭州阶段 | J(G) ↓ | 较上步降幅 | 通勤 / 分钟 | 末代距离 | 评价次数 | 用时 / 秒 |",
+           "|---|---:|---:|---:|---:|---:|---:|"]
+    for i,m in enumerate(stage_methods(standard['hangzhou'])):
+        name=["纯 GA","+ 模拟退火","+ 成环算子","+ 免疫抑制（完整）"][i]
+        gain="—" if not i else f"{m['gain_pct']:.2f}%"
+        lines.append(f"| {i+1}. {name} | {m['metrics']['obj']:.4f} | {gain} | {m['metrics']['commute_min']:.2f} | "
+                     f"{m['diversity'][-1][1]:.4f} | {m['evaluations']:,} | {m['time_sec']:.3f} |")
+    result['steps']="\n".join(lines)
+    return result
 
 
-def run_exp4_ablation(out_dir: Path, config: StudyConfig) -> dict:
-    city = create_hangzhou_lite_city()
-    evaluator = MetroEvaluator(city)
-    mst = fit_to_limits(build_mst_baseline(city, config.lines), evaluator)
-    greedy = fit_to_limits(build_greedy_demand_baseline(city, config.lines), evaluator)
-    aco, _, _ = run_aco_metro(
-        city, evaluator, num_lines=config.lines, num_ants=config.ants, iterations=config.iterations, seed=config.seed
-    )
-    seeds = [mst, greedy, aco]
-    names = ("纯 GA", "GA + SA", "GA + SA + 成环", "GA + SA + 成环 + 免疫")
-    colors = ("#637780", "#166579", "#a86f0c", "#1d4679")
-    results = []
-    curves = []
-    histories = []
-    for index, name in enumerate(names):
-        run = run_memetic_metro(
-            city, evaluator, seeds, pop_size=config.population, generations=config.generations,
-            sa_steps=config.sa_steps, use_sa=index >= 1, use_loop_op=index >= 2,
-            use_immune=index == 3, two_stage_resilience=False, seed=config.seed,
-        )
-        result = {"variant": name, **export_metrics(run.best_net, run.best_eval, evaluator),
-                  "final_diversity": round(run.diversity_history[-1][1], 4)}
-        results.append(result)
-        curves.append((name, colors[index], run.history))
-        histories.append(run.diversity_history)
-        print(f"  {name}: J={result['obj']:.4f}, diversity={result['final_diversity']:.4f}", flush=True)
-    render_ablation_svg(curves, histories[2], histories[3], out_dir / "exp4_ablation.svg")
-    return {"seed": config.seed, "generations": config.generations, "population": config.population,
-            "resilience_reorder": False, "rows": results}
+def render_report(text,dataset):
+    for key,table in tables(dataset).items():
+        start,end=f"<!-- {key} -->",f"<!-- /{key} -->"
+        left,rest=text.split(start)
+        _,right=rest.split(end)
+        text=left+start+"\n\n"+table+"\n\n"+end+right
+    return text
 
 
-def render_report(data: dict) -> str:
-    exact = data["exp2_bnb"]["exact_oracle"]
-    lines = [
-        "# Mini Metro 实验与展示结果", "",
-        "本页由实验脚本生成。双城样例表和离线实验室取自同一批标准预算数据。",
-        "杭州采用地铁站地理锚点及钱塘江中心线。客流、造价和线路均为实验模型。 [杭州地理数据](../code/data/README.md)",
-        "方法与结论见 [项目总结](项目总结.md)。详细数值以本页及 [原始实验 JSON](../code/outputs/benchmark_results.json) 为准。", "",
-        "## 实验一  最短路交叉验证", "",
-        "| 站点 | 分层节点 | Dijkstra (ms) | Floyd (ms) | 最大绝对误差 |",
-        "| ---: | ---: | ---: | ---: | ---: |",
-    ]
-    for row in data["exp1_complexity"]:
-        lines.append(f"| {row['n']} | {row['expanded']} | {row['dijkstra_ms']:.2f} | {row['floyd_ms']:.2f} | {row['max_error']:.2e} |")
-    lines += ["", "可达性逐对一致。耗时来自单机运行，规模结论应结合复杂度分析。 [复杂度图](../code/outputs/exp1_complexity.svg)", "",
-              "## 实验二  微型精确校验与限时受限搜索", "",
-              f"N=4，至多两条无重复站点的开链。B&B 与独立穷举均得 **{exact['oracle_obj']:.4f}**，穷举中有 {exact['oracle_feasible_networks']} 种可行线路编码。", "",
-              "N=6–9 使用候选裁剪和 2.5 秒预算。B&B 表中的目标值为搜索所得最好记录。ACO 和 Memetic 的可用拓扑与受限 B&B 有差异。", "",
-              "| 站点 | B&B 最好值 | 超时 | 展开节点 | 剪枝计数 | ACO | IM-SA-MA |",
-              "| ---: | ---: | --- | ---: | ---: | ---: | ---: |"]
-    for row in data["exp2_bnb"]["restricted"]:
-        timeout = "是" if row["bnb_timeout"] else "否"
-        lines.append(f"| {row['n']} | {row['bnb_obj']:.2f} | {timeout} | {row['bnb_nodes']} | {row['bnb_pruned']} | {row['aco_obj']:.2f} | {row['memetic_obj']:.2f} |")
-    lines += ["", "## 实验三  双城比较", "",
-              "- **评分**。每个起终点对选一条最快地铁路径，若地面交通同样快或更快，则走地面。需求覆盖率是选择地铁的人次占比。分配客流后再计算拥堵罚分。J(G) 等于按人次加权的平均通勤时间加上拥堵、锐角和超限罚分，越低越好。",
-              "- **约束**。跨江区段按不同站点对计数，共用区段只计一次。每城都用同一个参考站测关站后的通勤增幅，这个增幅单独列出。",
-              "- **比较条件**。MST 基线在最小生成树上抽取有限条线路，可能遗漏部分站点。纯 GA 和 IM-SA-MA 都从 MST、需求贪心和 ACO 方案出发，纯 GA 先断开初始环线。两者的评价次数均不含前置 ACO 搜索，计算量也不同。", ""]
-    for city_key, rows in data["exp3_cities"].items():
-        statistics = data["exp3_repeated"][city_key]
-        lines += [f"### {statistics['case']}", "",
-                  f"离线样例种子 {statistics['settings']['seed']}，演化 {statistics['settings']['generations']} 代，关闭参考站「{statistics['failure_station']}」。",
-                  "", "| 方法 | J(G) | 通勤 (min) | 需求覆盖率 | 造价 | 跨江区段 | 关站后增幅 | 评价次数 |",
-                  "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
-        for row in rows:
-            lines.append(f"| {row['alg']} | {row['obj']:.2f} | {row['commute_min']:.2f} | {row['served_pct']:.1f}% | {row['cost']:.1f} | {row['tunnels']} | {row['hub_fail_pct']:+.1f}% | {row['evaluations']} |")
-        best = min(rows, key=lambda row: row["obj"])
-        lines += ["", f"该样例中 **{best['alg']}** 的 J(G) 最低。 [线网对比 SVG](../code/outputs/exp3_{city_key}_comparison.svg)", "",
-                  "种子 " + "、".join(statistics["trials"]) + " 的重复运行统计如下。",
-                  "", "| 方法 | J(G) 均值 | J(G) 样本标准差 | 覆盖率均值 (%) | 关站增幅均值 (%) |",
-                  "| --- | ---: | ---: | ---: | ---: |"]
-        for row in rows:
-            stat = statistics["summary"][row["id"]]
-            sd = stat["obj"]["sd"]
-            spread = "—" if sd is None else f"{sd:.2f}"
-            lines.append(f"| {row['alg']} | {stat['obj']['mean']:.2f} | {spread} | {stat['served_pct']['mean']:.1f} | {stat['hub_fail_pct']['mean']:.1f} |")
-        lines.append("")
-    ablation = data["exp4_ablation"]
-    lines += ["## 实验四  分步消融", "",
-              f"杭州，种子 {ablation['seed']}，{ablation['generations']} 代。四组固定关闭抗毁重排，后两组只改变免疫抑制。",
-              "", "| 变体 | J(G) | 通勤 (min) | 需求覆盖率 | 环线 | 末代 Jaccard 距离 |",
-              "| --- | ---: | ---: | ---: | ---: | ---: |"]
-    for row in ablation["rows"]:
-        lines.append(f"| {row['variant']} | {row['obj']:.2f} | {row['commute_min']:.2f} | {row['served_pct']:.1f}% | {row['loops']} | {row['final_diversity']:.3f} |")
-    off, on = ablation["rows"][-2:]
-    lines += ["", f"这次开启免疫抑制后，J(G) 从 {off['obj']:.2f} 变为 {on['obj']:.2f}，"
-              f"末代多样性从 {off['final_diversity']:.3f} 变为 {on['final_diversity']:.3f}。"
-              "免疫抑制降低相似方案反复入选的机会，单个种子的结果不足以说明平均效果。"
-              "实验三比较的是完整算法，不能把两种算法的均值差全部归因于免疫抑制。 [消融与多样性图](../code/outputs/exp4_ablation.svg)", ""]
-    return "\n".join(lines)
+def main():
+    dataset=json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    for key,case in standard_cases(dataset).items():
+        assert case['config']==asdict(StudyConfig())
+        render_cached_case(key,case,OUT_DIR)
+        if key=='hangzhou':
+            render_ablation_svg(stage_methods(case), CASE_SEED, OUT_DIR/'exp4_ablation.svg')
+    write_file(REPORT_PATH,render_report(REPORT_PATH.read_text(encoding="utf-8"),dataset))
+    build_page()
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seeds", type=int, nargs="+", default=[42, 7, 19, 73, 101])
-    parser.add_argument("--out", type=Path, default=OUT_DIR)
-    parser.add_argument("--report", type=Path, default=REPORT_PATH)
-    args = parser.parse_args()
-    seeds = list(dict.fromkeys(args.seeds))
-    args.out.mkdir(parents=True, exist_ok=True)
-    dataset = json.loads(DATA_PATH.read_text(encoding="utf-8"))
-    print("EXP 1: shortest paths", flush=True)
-    complexity = run_exp1_complexity(args.out)
-    print("EXP 2: branch and bound", flush=True)
-    search = run_exp2_search()
-    print("EXP 3: two-city comparisons", flush=True)
-    city_rows, repeated = run_exp3_cities(dataset, seeds, args.out)
-    print("EXP 4: ablation", flush=True)
-    ablation = run_exp4_ablation(args.out, StudyConfig(**standard_cases(dataset)["hangzhou"]["config"]))
-    results = {
-        "python": platform.python_version(), "seeds": seeds,
-        "exp1_complexity": complexity, "exp2_bnb": search, "exp3_cities": city_rows,
-        "exp3_repeated": repeated, "exp4_ablation": ablation,
-    }
-    write_file(args.out / "benchmark_results.json", json.dumps(results, ensure_ascii=False, indent=2) + "\n")
-    write_file(args.report, render_report(results))
-    print(f"Saved {args.out / 'benchmark_results.json'} and {args.report}")
-
-
-if __name__ == "__main__":
+if __name__=="__main__":
     main()

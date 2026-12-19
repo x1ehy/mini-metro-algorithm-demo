@@ -4,3 +4,14 @@ __pycache__/
 /blobs/
 /.taste-skill/
 /scratch/
+
+# XeLaTeX 编译产物，保留 report/实验报告.pdf 与线网插图
+/report/latex/*.aux
+/report/latex/*.log
+/report/latex/*.out
+/report/latex/*.toc
+/report/latex/*.xdv
+/report/latex/*.fls
+/report/latex/*.fdb_latexmk
+/report/latex/*.synctex.gz
+/report/latex/main.pdf

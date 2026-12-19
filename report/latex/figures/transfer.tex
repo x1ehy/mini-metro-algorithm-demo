@@ -1,0 +1,17 @@
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  hall/.style={rounded corners=2pt,draw=navy,fill=fog,minimum width=1.65cm,minimum height=.64cm},
+  platform/.style={circle,draw=#1,line width=1.2pt,fill=white,minimum size=7pt,inner sep=0pt},
+  note/.style={font=\footnotesize,text=muted}]
+\node[hall] (A) at (0,0) {A 站厅};
+\node[hall] (B) at (6,0) {B 站厅};
+\node[hall] (C) at (12,0) {C 站厅};
+\foreach \i/\x/\colorid in {a/0/navy,b/5/navy,c/7/brick,d/12/brick}
+  \coordinate (\i) at (\x,-1.8);
+\foreach \start/\finish/\side in {A/a/right,b/B/left,B/c/right,d/C/left}
+  \draw[muted,thick,-{Stealth[length=2mm]}] (\start)--node[note,\side]{2.25} (\finish);
+\draw[navy,line width=1.8pt] (a)--node[above,navy]{一号线\quad 1.60} (b);
+\draw[brick,line width=1.8pt] (c)--node[above,brick]{二号线\quad 1.60} (d);
+\foreach \i/\name/\clr in {a/A/navy,b/B/navy,c/B/brick,d/C/brick}
+  \node[platform=\clr,label=below:{\footnotesize\name{} 站台}] at (\i) {};
+\node[note,above=2pt of B] {换乘增加 4.50 分钟};
+\end{tikzpicture}

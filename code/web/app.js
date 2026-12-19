@@ -6,7 +6,7 @@ const localServer = ["127.0.0.1", "localhost"].includes(location.hostname) && lo
 const cases = [...dataset.cases, ...dataset.examples];
 const cities = [...new Map(cases.map((item) => [item.city, item.city_name]))];
 const presets = [["tight", "紧预算"], ["standard", "标准预算"], ["expanded", "宽预算"]];
-const mechanisms = [["standard", "全部开启"], ["feedback-off", "关闭 ACO 反反馈"], ["immune-off", "关闭免疫抑制"]];
+const mechanisms = [["standard", "标准配置"], ["feedback-off", "关闭 ACO 反反馈"], ["immune-off", "关闭免疫抑制"]];
 const experimentOptions = Array.from($("experiment").options, ({value, text}) => [value, text]);
 const chartColors = ["#276dbd", "#273e51", "#bb6332", "#00937c", "#566d7a"];
 const routeColors = ["#e44143", "#2b73d4", "#009775", "#d98a18", "#8850a0"];
@@ -50,7 +50,7 @@ function findCase(city, preset = "standard", mechanism = "standard") {
 }
 
 function methodIn(item, id) {
-  return item.methods.find((method) => method.id === id);
+  return [...item.methods, ...(item.steps ?? [])].find((method) => method.id === id);
 }
 
 const currentCase = () => findCase(state.city, state.preset, state.mechanism);
@@ -58,7 +58,7 @@ const currentMethod = () => methodIn(currentCase(), state.method);
 const currentFrame = () => currentMethod().frames[state.frame] ?? currentMethod();
 const num = (value, digits = 2) => value === null || value === undefined ? "—" : value.toFixed(digits);
 const signed = (value) => value >= 0 ? "+" + num(value) : num(value);
-const dataStatus = (item) => item.archived_from ? "原始算例" : item.preset === "live" ? "本机求解结果" : "离线样例";
+const dataStatus = (item) => item.archived_from ? "抽象算例" : item.preset === "live" ? "本机求解结果" : "筛选案例";
 
 function rows(target, entries) {
   target.replaceChildren(...entries.map(([label, value]) => {
@@ -112,12 +112,14 @@ function syncNetworkControls() {
     : mechanisms.filter(([key]) => findCase(state.city, state.preset, key));
   putOptions($("mechanism"), modes, state.mechanism);
   $("mechanism").disabled = modes.length === 1;
-  putOptions($("method"), currentCase().methods.map((item) => [item.id, item.name]), state.method);
+  const allMethods = [...currentCase().methods, ...(currentCase().steps ?? [])];
+  putOptions($("method"), allMethods.map(item => [item.id, item.name]), state.method);
   putOptions($("station"), [["", "选择站点"], ...currentCase().stations.map((item) => [item.id, item.name])],
     state.station === null ? "" : String(state.station));
 }
 
 function resetFrame() {
+  if (!methodIn(currentCase(), state.method)) state.method = "memetic";
   stopPlayback();
   $("changes").checked = false;
   state.frame = Math.max(0, currentMethod().frames.length - 1);
@@ -168,7 +170,7 @@ function explainGeneration() {
   $("generation-intro").textContent = "一代就是一批候选线网。第 0 代由 MST、需求贪心、蚁群方案和它们的变体组成，一共 " + population + " 张线网。";
   $("generation-step").textContent = "从这一批选出 2 个优秀方案，再生成 " + (population - 2) +
     " 个新方案，就得到下一代。生成新方案时，从两张线网中选取整条线路，再尝试插站或删站。" +
-    (method.id === "memetic" ? "增强版还会用模拟退火精修部分方案。" : "纯 GA 会断开初始环线，后续也不再成环。");
+    (method.id !== "ga" ? "当前阶段用模拟退火精修部分方案。" : "纯 GA 不启用成环算子。");
   $("generation-record").textContent = "共更新 " + generations + " 轮，保存 " + method.frames.length +
     " 个快照。点击代数可查看截至该代保留下来的最低分可行线网。没有更低分时，画面会保留上次的方案。";
   $("generation-rows").replaceChildren(...method.frames.map(({generation, metrics}, index) => {
@@ -743,16 +745,34 @@ function drawMap(time = performance.now()) {
   drawTrains(time);
 }
 
+function methodNote(item) {
+  const score = id => methodIn(item,id).history.at(-1)[1];
+  const gain = 100 * (1-score("memetic")/score("ga"));
+  const label = methodIn(item,"memetic").name;
+  const intro = item.preset === "live" ? "本机自定义求解。" : "事后筛选的单次案例。";
+  return intro + label + " 相对纯 GA 的评分" + (gain >= 0 ? "降低 " : "提高 ") +
+    num(Math.abs(gain)) + "%。两者评价次数均不含前置 ACO。";
+}
+
 function comparison() {
   const city = $("compare-city").value;
   const kind = $("experiment").value;
   const standard = findCase(city);
+  if ((kind === "steps" || kind === "spread") && standard.steps) {
+    const methods = [methodIn(standard, "ga"), ...standard.steps, methodIn(standard, "memetic")];
+    const labels = ["纯 GA", "+ 模拟退火", "+ 成环", "+ 免疫"];
+    return {item: standard, rows: methods.map((m,i) => [labels[i],m,standard]),
+      focus: kind === "spread"
+        ? ["末代距离", m => num(m.diversity.at(-1)[1],4)]
+        : ["较上步降幅", m => m.gain_pct == null ? "—" : num(m.gain_pct)+"%"],
+      note: "杭州 · 固定同一初始种群，逐步增加模块。第四步为完整 IM-SA-MA。种子经事后筛选，结果仅解释本例。"};
+  }
   if (kind === "method") {
     const item = city === state.city ? currentCase() : standard;
     return {item, rows: item.methods.map((method) => [method.name, method, item]),
       focus: ["评价次数", (method) => method.evaluations.toLocaleString("zh-CN")],
-      note: item.archived_from ? "早期手设坐标的原始结果，供算例回放。"
-        : "MST 基线从生成树抽取线路。各方法的评价次数不同，GA 和增强版的次数均不含前置蚁群搜索。"};
+      note: item.archived_from ? "早期手设坐标按同一种子重算，仅供回放。"
+         : methodNote(item)};
   }
   if (kind === "budget") {
     return {item: standard, rows: presets.map(([id, title]) => {
@@ -774,12 +794,13 @@ function comparison() {
     ["免疫开启", methodIn(standard, "memetic"), standard],
     ["免疫关闭", methodIn(off, "memetic"), off],
   ], focus: ["末代多样性", (method) => num(method.diversity.at(-1)?.[1], 3)],
-  note: "只切换免疫抑制。它降低相似线网被反复选中的机会，单次运行的多样性和分数仍会波动。"};
+  note: "仅切换免疫抑制。杭州标准预算下的关闭与开启方案分别对应分步融合的第三、四步。"};
 }
 
 function syncCompareExperiments() {
   const item = findCase($("compare-city").value);
-  const options = item.archived_from ? experimentOptions.slice(0, 1) : experimentOptions;
+  const options = item.archived_from ? experimentOptions.slice(0, 1)
+    : experimentOptions.filter(([id]) => item.steps || !["steps","spread"].includes(id));
   const before = $("experiment").value;
   putOptions($("experiment"), options, options.some(([value]) => value === before) ? before : "method");
   $("experiment").disabled = options.length === 1;
@@ -803,8 +824,8 @@ function renderCompare() {
   $("compare-rows").replaceChildren(...result.rows.map(([label, method, source]) => {
     const m = method.metrics, row = make("tr");
     const fields = [
-      num(m.obj), num(m.commute_min), num(m.served_pct, 1), num(m.cost, 1),
-      num(m.hub_fail_pct, 1), result.focus[1](method),
+      num(m.obj, 4), num(m.commute_min), num(m.served_pct, 2), num(m.cost, 2),
+      num(m.hub_fail_pct, 2), result.focus[1](method),
     ];
     const open = make("button", label, "text-action");
     open.type = "button";
@@ -828,7 +849,7 @@ function renderCompare() {
     row.append(header, bar);
     return row;
   }));
-  const useDiversity = $("experiment").value === "immune";
+  const useDiversity = ["immune","spread"].includes($("experiment").value);
   chartRows = result.rows.flatMap(([label, method]) => {
     const values = useDiversity ? method.diversity : method.history;
     return values.length ? [[label, values]] : [];
@@ -842,7 +863,7 @@ function renderCompare() {
   drawHistory(useDiversity);
 }
 
-function drawHistory(diversity = $("experiment").value === "immune") {
+function drawHistory(diversity = ["immune","spread"].includes($("experiment").value)) {
   if (state.view !== "compare") return;
   const drawing = fitCanvas($("history-chart"));
   if (!drawing || !chartRows.length) return;
@@ -1143,6 +1164,7 @@ for (const button of document.querySelectorAll("[data-view]")) {
 }
 for (const button of document.querySelectorAll("[data-open-experiment]")) {
   button.addEventListener("click", () => {
+    if (button.dataset.openExperiment === "steps") $("compare-city").value = "hangzhou";
     if (findCase($("compare-city").value).archived_from) $("compare-city").value = cities[0][0];
     syncCompareExperiments();
     $("experiment").value = button.dataset.openExperiment;
@@ -1182,8 +1204,12 @@ $("download").addEventListener("click", () => {
   const {item, rows: selected, note} = comparison();
   const data = {
     city: item.city, experiment: $("experiment").value, config: item.config, note,
+    seed_selection: item.preset === "live" ? "自定义" : "事后筛选的典型案例",
     rows: selected.map(([label, method, source]) => ({
-      label, budget: source.budget, config: source.config, ...method.metrics,
+      label, budget: source.budget,
+      config: {...source.config, ...method.switches},
+      initial_digest: method.initial_digest, gain_pct: method.gain_pct,
+      history: method.history, diversity: method.diversity, ...method.metrics,
       final_diversity: method.diversity.at(-1)?.[1] ?? null,
       evaluations: method.evaluations, time_sec: method.time_sec,
     })),

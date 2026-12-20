@@ -11,7 +11,7 @@
 \node[diamond,aspect=3.7,align=center,draw=teal,fill=teal!6,line width=.7pt,
   inner sep=.8pt,minimum width=4.8cm,minimum height=1.28cm] (test) at (0,-1.70) {已完成 55 代？};
 \node[result] (output) at (-5.66,-1.70) {输出最优可行解};
-\node[processbox] (elite) at (-3.25,-3.90) {按评分保留两名精英};
+\node[processbox] (elite) at (-3.25,-3.90) {选取两名精英};
 \node[processbox] (parent) at (3.25,-3.90) {免疫抑制与亲本选择};
 \node[local] (keep) at (-3.25,-5.58) {首位精英执行退火\\次位精英直接保留};
 \node[local] (child) at (3.25,-5.58) {整线交叉、变异与成环\\部分子代执行退火};
@@ -28,5 +28,5 @@
 \coordinate (join) at (0,-6.60);
 \draw[flowline] (keep.south)|-(join)-|(child.south);
 \draw[arrow] (join)--(next);
-\draw[arrow] (next.east)--(6.68,-7.58)--(6.68,0)--node[tag,above]{评价新种群}(eval.east);
+\draw[arrow] (next.east)--(6.68,-7.58)--(6.68,0)--node[tag,above]{评价与定期重排}(eval.east);
 \end{tikzpicture}

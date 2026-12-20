@@ -4,26 +4,20 @@ from dataclasses import asdict, dataclass, field
 import time
 
 from core.baselines import build_greedy_demand_baseline, build_mst_baseline
-from core.city_model import City, create_abstract_city, create_hangzhou_lite_city, create_shanghai_city, create_twin_river_city
+from core.city_model import City, create_hangzhou_lite_city, create_twin_river_city
 from core.evaluator import EvalResult, LINE_COLORS, MetroEvaluator, MetroNetwork
 from solvers.aco_metro import run_aco_metro
 from solvers.memetic_metro import run_memetic_metro
 
 
-MAIN_CITIES = ("hangzhou", "twin_river")
-CITY_FACTORIES = {"hangzhou": create_hangzhou_lite_city, "twin_river": create_twin_river_city,
-                  "shanghai": create_shanghai_city}
-CITY_NAMES = {"hangzhou": "杭州钱塘江", "twin_river": "双核跨江城", "shanghai": "上海黄浦江"}
-CITY_FACTORIES["hangzhou_abstract"] = create_abstract_city
-CITY_NAMES["hangzhou_abstract"] = "杭州抽象算例"
-CASE_SEED = 3040
+CITY_FACTORIES = {"hangzhou": create_hangzhou_lite_city, "twin_river": create_twin_river_city}
 History = list[tuple[int, float, float]]
 Snapshots = list[tuple[int, MetroNetwork, EvalResult]]
 
 
 @dataclass(frozen=True)
 class StudyConfig:
-    seed: int = CASE_SEED
+    seed: int = 42
     lines: int = 4
     ants: int = 16
     iterations: int = 40
@@ -32,6 +26,7 @@ class StudyConfig:
     sa_steps: int = 14
     feedback: bool = True
     immune: bool = True
+    resilience: bool = True
 
 
 @dataclass
@@ -45,7 +40,6 @@ class MethodResult:
     history: History = field(default_factory=list)
     snapshots: Snapshots = field(default_factory=list)
     diversity: list[tuple[int, float]] = field(default_factory=list)
-    initial_digest: str = ""
 
 
 class StudyEvaluator(MetroEvaluator):
@@ -92,7 +86,7 @@ def fit_to_limits(network: MetroNetwork, evaluator: MetroEvaluator) -> MetroNetw
 
 
 def run_study(
-    city_key: str, config: StudyConfig, budget: float | None = None, *, steps=False
+    city_key: str, config: StudyConfig, budget: float | None = None
 ) -> tuple[StudyEvaluator, int, list[MethodResult]]:
     city = CITY_FACTORIES[city_key]()
     if budget is not None:
@@ -121,28 +115,18 @@ def run_study(
     methods.append(MethodResult("aco", "拥堵反反馈 ACO" if config.feedback else "ACO（反反馈关闭）",
                                 network, result, time.perf_counter() - start, evaluator.calls - calls, history))
 
-    # Reuse the same seed networks. The standard release also keeps the intermediate stages.
+    # Both receive the same seed networks. The GA without the loop operator opens seed loops.
     seeds = [method.network for method in methods]
-    variants = [("ga", "纯 GA", False, False, False)]
-    if steps:
-        variants.extend([
-            ("sa", "GA + SA", True, False, False),
-            ("loop", "再加成环", True, True, False),
-        ])
-    name = "IM-SA-MA" if config.immune else "SA-MA（免疫关闭）"
-    variants.append(("memetic", name, True, True, config.immune))
-    for key, label, sa, loop, immune in variants:
+    for key, label, enhanced in (("ga", "纯 GA", False), ("memetic", "IM-SA-MA", True)):
         start, calls = time.perf_counter(), evaluator.calls
         run = run_memetic_metro(
             city, evaluator, seeds, pop_size=config.population, generations=config.generations,
-            sa_steps=config.sa_steps, use_sa=sa, use_loop_op=loop, use_immune=immune,
+            sa_steps=config.sa_steps, use_sa=enhanced, use_loop_op=enhanced,
+            use_immune=enhanced and config.immune, two_stage_resilience=enhanced and config.resilience,
             seed=config.seed,
         )
         methods.append(MethodResult(key, label, run.best_net, run.best_eval, time.perf_counter() - start,
-                                    evaluator.calls - calls, run.history, run.snapshots, run.diversity_history,
-                                    run.initial_digest))
-    if len({m.initial_digest for m in methods if m.initial_digest}) != 1:
-        raise RuntimeError("Initial populations differ")
+                                    evaluator.calls - calls, run.history, run.snapshots, run.diversity_history))
 
     # Use the untrimmed MST to hold the outage constant across budget presets.
     failure_station = max(
@@ -206,7 +190,7 @@ def export_study(
     city = evaluator.city
     return {
         "city": city_key,
-        "city_name": CITY_NAMES[city_key],
+        "city_name": "杭州钱塘江" if city_key == "hangzhou" else "双核跨江城",
         "budget": city.budget_max,
         "max_tunnels": city.max_tunnels,
         "capacity": {"track": evaluator.edge_capacity, "hub": evaluator.hub_capacity},
@@ -224,7 +208,6 @@ def export_study(
                 "id": method.key,
                 "name": method.label,
                 **export_network(method.network, method.result, evaluator, failure_measured=True),
-                "initial_digest": method.initial_digest,
                 "time_sec": round(method.seconds, 3),
                 "evaluations": method.evaluations,
                 "history": method.history,

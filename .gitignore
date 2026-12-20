@@ -5,7 +5,12 @@ __pycache__/
 /.taste-skill/
 /scratch/
 
-# XeLaTeX 编译产物，保留 report/实验报告.pdf 与线网插图
+# 历史报告仅在本地保留
+/report/实验报告.pdf
+/report/实验报告_v1.pdf
+/report/实验报告_v2.pdf
+
+# XeLaTeX 编译产物
 /report/latex/*.aux
 /report/latex/*.log
 /report/latex/*.out

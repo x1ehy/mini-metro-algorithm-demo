@@ -2,7 +2,7 @@
 
 双城地铁线网优化课程项目。Python 负责构造线网、计算换乘及客流、运行五种方法并导出数据。浏览器负责地图、回放和对照实验。
 
-[实验报告第三版（PDF）](report/实验报告_v3.pdf) · [Markdown](report/实验报告.md) · [LaTeX 源码](report/latex/main.tex)
+[实验报告（PDF）](report/实验报告.pdf) · [Markdown](report/实验报告.md) · [LaTeX 源码](report/latex/main.tex)
 
 v5.2 的双城对比和杭州消融均统计 42、7、19、73、101 五个种子。线网图与离线网页使用种子 42。完整算法开启精英重排，分步消融的四组全部关闭。
 
